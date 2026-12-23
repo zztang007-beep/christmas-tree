@@ -12,7 +12,6 @@
 <div id="canvas-container"></div>
 <div id="bubble" role="status"></div>
 <div id="hand-cursor" aria-hidden="true"></div>
-<div id="countdown" aria-hidden="true"></div>
 <div id="subtitle" class="md:hidden"></div>
 
 <div id="spell-title" aria-live="polite"><div id="spell-name"></div><div id="spell-sub"></div></div>
@@ -135,20 +134,17 @@
   </div>
 </div>
 
-<div id="welcome-overlay" class="fixed inset-0 z-50 flex items-center justify-center p-6">
-  <div class="text-center w-full max-w-lg">
-    <h1 id="welcome-title" class="font-script text-5xl sm:text-6xl leading-tight text-pink-200 title-glow">Merry Christmas</h1>
-    <p id="welcome-subtitle" class="text-base text-pink-100/90 mt-6"></p>
-    <button id="btn-start-gift" class="gift" aria-label="拆开圣诞礼物">
-      <span class="gift-shadow"></span>
-      <span class="gift-box"><i class="gift-rib"></i></span>
-      <span class="gift-lid"><i class="gift-rib"></i><i class="bow l"></i><i class="bow r"></i><i class="knot"></i></span>
-    </button>
-    <div class="nojs-tip"><b>现在是文件预览，礼物还拆不开</b><span>请用手机或电脑的浏览器打开这个文件</span></div>
-    <p class="js-tip text-base text-pink-100">拆开礼物，走进这座小镇</p>
-    <p class="js-tip text-xs text-pink-200/70 mt-2">打开声音更好听</p>
+<div id="welcome-overlay" class="fixed inset-0 z-50">
+  <button id="btn-start-gift" aria-label="点亮这片星河"></button>
+  <div class="hello">
+    <p id="welcome-subtitle"></p>
+    <div class="nojs-tip"><b>现在是文件预览，还不能播放</b><span>请用手机或电脑的浏览器打开这个文件</span></div>
+    <p class="js-tip hello-main">轻轻点一下这颗心</p>
+    <p class="js-tip hello-sub">打开声音更好听</p>
   </div>
 </div>
+<div id="intro-title" aria-hidden="true"><b id="intro-title-main"></b><span id="intro-title-sub"></span></div>
+<button id="btn-skip">跳过开场</button>
 
 <script id="gift-config-script">window.__GIFT_CONFIG__ = {};</script>
 <script id="app">
