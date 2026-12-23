@@ -19,7 +19,7 @@ const THEMES = {
 const DEFAULTS = {
   isExported: false, theme: "aurora", title: "Merry Christmas", recipient: "TO: 特别的你",
   message: "我在雪夜里\n为你点亮了一座小镇\n每一盏灯都是一个愿望\n愿你被温柔地爱着\n圣诞快乐",
-  firework: "圣诞快乐", musicName: "", musicData: "", photos: []
+  firework: "圣诞快乐，我的宝贝", nick: "", musicName: "", musicData: "", photos: []
 };
 const config = Object.assign({}, DEFAULTS, window.__GIFT_CONFIG__ || {});
 config.photos = (config.photos || []).slice();
@@ -44,7 +44,7 @@ function applyTextAndThemeUI() {
   if (config.message !== shownMessage) { shownMessage = config.message; messageRun++; $("display-message").textContent = config.message; $("subtitle").classList.remove("show"); }
   const set = (id, v) => { if ($(id).value !== v) $(id).value = v; };
   set("input-title", config.title); set("input-recipient", config.recipient);
-  set("input-message", config.message); set("input-firework", config.firework);
+  set("input-message", config.message); set("input-nick", config.nick); set("input-firework", config.firework);
   document.querySelectorAll(".theme-btn").forEach(b => b.classList.toggle("on", b.dataset.theme === config.theme));
   $("music-status-badge").textContent = config.musicData ? (config.musicName || "已上传音乐") : "默认：圣诞音乐盒";
   if (config.isExported) $("settings-label").textContent = "编辑";
@@ -176,7 +176,7 @@ const LIGHT = `uniform vec4 uCP;uniform vec3 uCC;uniform vec3 uMoonD,uMoonC,uSky
 vec3 sky(vec3 d){return texture2D(uSky,vec2(atan(d.z,d.x)/6.28318+.5,clamp(asin(clamp(d.y,0.,1.))/1.5708,.01,.99))).rgb;}
 vec3 lit(vec3 alb,vec3 N,vec3 W,float gl){vec3 V=normalize(cameraPosition-W);float d=length(W.xz),on=smoothstep(0.,7.,uWave-d);
  vec3 L=uMoonC*max(dot(N,uMoonD),0.)+mix(uGrdA,uSkyA,N.y*.5+.5);
- L+=texture2D(uLM,W.xz/${LMS}.+.5).rgb*vec3(1.,.74,.5)*on*exp(-max(W.y,0.)*.17)*1.55;
+ L+=texture2D(uLM,W.xz/${LMS}.+.5).rgb*vec3(1.,.66,.36)*on*exp(-max(W.y,0.)*.17)*2.5;
  vec3 T=vec3(0.,4.5,0.)-W;float t=dot(T,T);L+=uTreeC*min(uWave*.2,1.)*(.3+.7*max(dot(N,normalize(T)),0.))*34./(34.+t)*(1.2+uBeat*.35);
  T=uFlashP-W;t=dot(T,T);L+=uFlashC*(.3+.7*max(dot(N,normalize(T)),0.))*160./(160.+t);
  if(uLanK>.01){T=uLanP-W;t=dot(T,T);L+=vec3(1.,.62,.28)*uLanK*(.35+.65*max(dot(N,normalize(T)),0.))*3.2/(1.+t*.55);}
@@ -203,12 +203,16 @@ vM=aM;gl_Position=projectionMatrix*viewMatrix*w;}`,
  else if(vM.z>1.5&&vM.z<2.5)a*=.72+.34*smoothstep(.0,.16,abs(fract(vW.y*2.6)-.5))+.12*n(vec2(q*3.,vW.y*14.));
  else if(vM.z>2.5&&vM.z<3.5){vec2 b=vec2(q*1.6+mod(floor(vW.y*2.4),2.)*.5,vW.y*2.4);a*=.66+.5*fract(b.y)*(.7+.3*h(floor(b)));}
  float s=vM.y>.01&&N.y>.05&&vM.z<3.5?vM.y*smoothstep(.34,.62,N.y+(n(vW.xz*1.7+vW.y)-.5)*.5):0.;if(vM.z>3.5&&vM.z<4.5){float k=n(vec2(q*.16,vW.y*.2))*.6+n(vec2(q*.5+vW.y*.3,vW.y*.55))*.4;s=smoothstep(.42,.86,vM.y+(k-.5)*1.25)*(.62+.38*smoothstep(-.3,.5,dot(N,uMoonD)));a*=.7+.6*k;}a=mix(a,vec3(.82,.88,1.),s);
- vec3 c;if(vM.z>4.5){ // 动漫质感：柔和的明暗分界、偏紫的阴影、轮廓光和高光
+ vec3 c;if(vM.z>6.5){ // 手办漆面：柔和的明暗过渡、皮肤一样的透光、一层清漆高光
+  vec3 V=normalize(cameraPosition-vW),K=normalize(uMoonD+vec3(0.,.1,.35)),H=normalize(V+K);float nl=dot(N,K),w=smoothstep(-.75,1.,nl),nv=max(dot(N,V),0.),f=pow(1.-nv,3.),nh=max(dot(N,H),0.);
+  c=lit(a,N,vW,.0)*1.05;c=mix(c,a*dot(c/(a+.05),vec3(.33)),.35);float mx=max(c.r,max(c.g,c.b));c*=1./(1.+max(mx-.3,0.)*1.5);c+=a*(mix(vec3(.13,.1,.17),vec3(.34,.31,.3),w)+vec3(.2,.05,.03)*exp(-pow((nl+.05)*3.2,2.)));vec3 tr=normalize(vec3(-vW.x,3.,-vW.z));c+=f*(uSkyA*1.4+a*.25+uTreeC*.35*min(uWave*.2,1.)*max(dot(N,tr),0.));
+  c+=vec3(1.,.96,.92)*(.10*pow(nh,14.)+.34*smoothstep(.0,1.,pow(nh,150.)))*(.6+.4*w)+sky(reflect(-V,N)*vec3(1.,sign(reflect(-V,N).y),1.))*(.05+.25*f);}
+ else if(vM.z>4.5){ // 动漫质感：柔和的明暗分界、偏紫的阴影、轮廓光和高光
   vec3 V=normalize(cameraPosition-vW);float nl=dot(N,normalize(uMoonD+vec3(0.,.15,.25))),bd=smoothstep(-.12,.28,nl),nv=max(dot(N,V),0.),rm=pow(1.-nv,3.);if(vM.z>5.5){float r=floor(vW.y*1.7);vec2 b=vec2(q*.62+mod(r,2.)*.5,vW.y*1.7),f=abs(fract(b)-.5);float id=h(floor(b)+3.);a*=1.+.05*(id-.5)-step(.66,id)*.12*smoothstep(.36,.47,max(f.x,f.y));}
-  c=lit(a*mix(vec3(.86,.76,.94),vec3(1.1,1.04,1.),bd),N,vW,vM.w*.8)+a*mix(vec3(.25,.2,.26),vec3(.3,.275,.265),bd);c+=(uSkyA*1.5+vec3(.18,.14,.2)+a*.35)*rm*(.35+.65*smoothstep(-.3,.6,N.y+nl*.6));
+  c=lit(a*mix(vec3(.86,.76,.94),vec3(1.1,1.04,1.),bd),N,vW,vM.w*.8)+a*mix(vec3(.085,.07,.12),vec3(.14,.12,.115),bd);c+=(uSkyA*1.5+vec3(.07,.06,.10)+a*.22)*rm*(.35+.65*smoothstep(-.3,.6,N.y+nl*.6));
   c+=(.10+vM.w)*pow(max(dot(N,normalize(V+uMoonD)),0.),46.)*vec3(1.,.95,.9)*.7;}
  else c=lit(a,N,vW,vM.w*(1.-s));
- c+=uWvC*wg*(.25+a*1.6);float oo=smoothstep(0.,7.,uWave-length(vW.xz));if((vM.z>.5&&vM.z<1.5)||vM.z>5.5)c+=a*vec3(1.25,.72,.3)*(vM.z>5.5?.5:1.)*oo*(exp(-max(vW.y-3.,0.)*.13)*1.0+.06)*(.4+.6*max(N.z,0.));if((vM.z<.5||(vM.z>4.5&&vM.z<5.5))&&vM.w>.4)c+=a*vec3(1.,.8,.52)*min(vM.w,1.)*.75*oo;
+ c+=uWvC*wg*(.25+a*1.6);float oo=smoothstep(0.,7.,uWave-length(vW.xz));if((vM.z>.5&&vM.z<1.5)||(vM.z>5.5&&vM.z<6.5))c+=a*vec3(1.25,.72,.3)*(vM.z>5.5?.5:1.)*oo*(exp(-max(vW.y-3.,0.)*.13)*1.0+.06)*(.4+.6*max(N.z,0.));if((vM.z<.5||(vM.z>4.5&&vM.z<5.5))&&vM.w>.4)c+=a*vec3(1.,.8,.52)*min(vM.w,1.)*.75*oo;
  if(vM.x>0.){float on=smoothstep(0.,5.,uWave-length(vW.xz));float w=.86+.14*sin(uTime*2.+floor(q*.7)*9.);c=mix(c,vK*vK*vM.x*w*1.9*(1.-uGal*.4),on*.94);}
  gl_FragColor=vec4(fog(c,vW),1.);}` });
 let TOWN;
@@ -227,7 +231,7 @@ class Kit { // 把很多小零件合并成一个网格
   geo() { const g = new THREE.BufferGeometry(), f = (k, a, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); f("position", this.p, 3); f("normal", this.n, 3); f("color", this.c, 3); f("aM", this.m, 4); g.setIndex(this.i); return g; }
   mesh(parent) { const m = new THREE.Mesh(this.geo(), TOWN); (parent || scene).add(m); return m; }
 }
-const GOLD = 0xe8b862, GO = { g: .55 }, WARM = 0xffc070;
+let MT = 5; const GOLD = 0xe8b862, GO = { g: .55 }, WARM = 0xffc070;
 
 /* ---------- 灯点：全镇的小灯串都在一个点云里 ---------- */
 class Lamps {
@@ -453,7 +457,7 @@ function buildCritters() {
     : [["bear", -7.3, 5.6, .45, 1.45], ["bunny", -5.4, 7.2, .3, 1.35], ["penguin", 5.6, 7, -.3, 1.4], ["fox", 7.6, 5.2, -.45, 1.45], ["snow", -9.8, .6, .8, 1.6], ["bunny", 9.4, 1.4, -.8, 1.25], ["penguin", 9.9, 3.6, -.7, 1.1], ["snow", 18.8, 6, -.9, 1.6]]).forEach(a => critter(...a));
 }
 const bubble = { o: null, until: 0 }, tmpV = V3();
-function say(o, text) { bubble.o = o; bubble.until = time + 2.8; $("bubble").textContent = text; }
+function say(o, text) { const nk = (config.nick || "").trim(); if (nk) text = nk + "，" + text; bubble.o = o; bubble.until = time + 2.8; $("bubble").textContent = text; }
 function updateBubble() {
   const el = $("bubble"), show = bubble.o && time < bubble.until && !document.body.classList.contains("casting"); el.style.opacity = show ? 1 : 0; if (!show) return;
   const g = bubble.o.g; tmpV.copy(g.position); tmpV.y += bubble.o.h * g.scale.x + .3; tmpV.project(camera); const w = el.offsetWidth, x = Math.min(innerWidth - w / 2 - 8, Math.max(w / 2 + 8, (tmpV.x + 1) / 2 * innerWidth)), y = Math.max(play.on ? 124 : 70, (1 - tmpV.y) / 2 * innerHeight); el.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
@@ -466,7 +470,7 @@ function stepTown(dt) {
   const L = movers.train[0].g.position; if (started && (movers.st = (movers.st || 0) + dt) > .13) { movers.st = 0; emit(L.x, L.y + 2.6, L.z, rnd(-.2, .2), rnd(1, 1.6), rnd(-.2, .2), 0x5a627a, rnd(.9, 1.5), 1.8, 0, -.15); }
   if (started && (movers.sm = (movers.sm || 0) + dt) > .32) { movers.sm = 0; const h = pick(houses); emit(h[0], h[1], h[2], rnd(.1, .4), rnd(.8, 1.2), 0, 0x3a4260, rnd(1.2, 1.9), 3, 0, -.1); }
   movers.balloons.forEach((b, i) => { b.g.position.y = b.y + Math.sin(time * .35 + b.p) * 1.1; b.g.rotation.y = time * .07 + i; });
-  const sl = movers.sleigh, a = time * .15 + 2.2, R = NARROW ? 14 : 23, P = t => V3(Math.cos(t) * R, 18.5 + Math.sin(t * 2) * 1.8, Math.sin(t) * R * .8 - 8); if (!play.on) { sl.position.copy(P(a)); sl.lookAt(P(a + .05)); } sl.visible = S.uCast.value < .5;
+  const sl = movers.sleigh, a = time * .15 + 2.2, R = NARROW ? 14 : 23, P = t => V3(Math.cos(t) * R, 18.5 + Math.sin(t * 2) * 1.8, Math.sin(t) * R * .8 - 8); if (!play.on) { sl.position.copy(P(a)); sl.lookAt(P(a + .05)); } sl.visible = S.uCast.value < .5 && casting !== "finale";
   if (sl.visible && !play.on && started) for (let k = 0; k < 2; k++) emit(sl.position.x + rnd(-.4, .4), sl.position.y - .4, sl.position.z + rnd(-.4, .4), rnd(-.4, .4), rnd(-.3, .2), rnd(-.4, .4), pick([0xffd27a, 0xffffff, 0xff9ab8]), rnd(.18, .42), rnd(1.4, 2.6), pick([0, 0, 1]), .25);
   critters.forEach(o => { o.jump = Math.max(0, o.jump - dt * 1.1); const j = o.jump > 0 ? Math.abs(Math.sin(o.jump * Math.PI * 3)) * o.jump : 0; o.g.position.y = o.y + j * 1.5 + Math.abs(Math.sin(time * 1.7 + o.p)) * .05; o.g.rotation.y = o.ry + Math.sin(time * .7 + o.p) * .14 + (o.jump > .4 ? (1 - o.jump) / .6 * TAU : 0); const q = 1 - j * .0; o.g.rotation.z = Math.sin(time * 1.7 + o.p) * .05 * q; });
 }
@@ -548,7 +552,7 @@ function textFirework(str, ny = .44, cols = [0xffe2a0, 0xffffff, 0xffb8d0], hold
   const n = Math.min(isMobile ? 1900 : 3000, P.length), D = 16, hh = Math.tan(camera.fov * Math.PI / 360) * D, hw = hh * camera.aspect, tw = Math.min(g.measureText(str).width, W0), sc = Math.min(hw * (NARROW ? 1.45 : 1.7) / tw, hh * .42 / fs), step = P.length / n, o = camera.localToWorld(V3(0, hh * ny * .4, -D)); AudioEngine.sfx("gift");
   for (let i = 0; i < n; i++) { const q = P[Math.floor(i * step)], t = [q[0] * sc, hh * ny + q[1] * sc, -D, 1]; emit(o.x + rnd(-2, 2), o.y + rnd(-1, 1), o.z, rnd(-3, 3), rnd(-1, 3), rnd(-2, 2), pick(cols), Math.max(sc * 7.6, .075) * rnd(.8, 1.3), hold + rnd(0, .8), 0, 1.6, t); }
 }
-function fireworkShow() { if (fireworkShow.busy > time || casting) return; fireworkShow.busy = time + 4; const k = ["heart", "ball", "star", "ring", "ball"]; [[-.62, .5], [.6, .58], [0, .78], [-.3, .7], [.32, .45]].forEach(([x, y], i) => after(i * .32, () => firework(x + rnd(-.08, .08), y, k[i]))); after(1.7, () => textFirework(config.firework)); after(4.2, () => { firework(-.5, .55, "ring"); firework(.5, .6, "heart"); }); }
+function fireworkShow() { if (fireworkShow.busy > time || casting) return; fireworkShow.busy = time + 4; const k = ["heart", "ball", "star", "ring", "ball"]; [[-.62, .5], [.6, .58], [0, .78], [-.3, .7], [.32, .45]].forEach(([x, y], i) => after(i * .32, () => firework(x + rnd(-.08, .08), y, k[i]))); after(1.7, () => textFirework(fwParts()[0])); after(4.2, () => { firework(-.5, .55, "ring"); firework(.5, .6, "heart"); }); }
 
 /* ============ 8. 大招 ============ */
 let casting = null, rig = null, rollA = 0, mood = "aurora"; const homeAz = () => Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
@@ -558,7 +562,7 @@ const FOV = 45, fitK = NARROW ? 1.42 : 1, HOME = () => [.0, .085, 24, 0, NARROW 
 function stepRig(dt) {
   if (!rig) return; rig.t += dt; const K = rig.keys, n = K.length; let i = 0; while (i < n - 2 && rig.t > K[i + 1][0]) i++; const a = K[i], b = K[i + 1], T = b[0] - a[0], t = Math.min(1, (rig.t - a[0]) / T), pa = K[Math.max(0, i - 1)], pb = K[Math.min(n - 1, i + 2)], v = [];
   for (let j = 1; j < 9; j++) { const m0 = i ? (b[j] - pa[j]) / (b[0] - pa[0]) * T : 0, m1 = i < n - 2 ? (pb[j] - a[j]) / (pb[0] - a[0]) * T : 0, t2 = t * t, t3 = t2 * t; v[j] = (2 * t3 - 3 * t2 + 1) * a[j] + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * b[j] + (t3 - t2) * m1; }
-  controls.target.set(v[4], v[5], v[6]); const c = Math.cos(v[2]), gx = v[4] + Math.sin(v[1]) * c * v[3], gz = v[6] + Math.cos(v[1]) * c * v[3]; camera.position.set(v[4] + Math.sin(v[1]) * c * v[3], Math.max(.7, gh(gx, gz) + 2.6 * sm(15, 24, Math.hypot(gx, gz)), v[5] + Math.sin(v[2]) * v[3]), v[6] + Math.cos(v[1]) * c * v[3]); camera.lookAt(controls.target); if (camera.fov !== v[7]) { camera.fov = v[7]; camera.updateProjectionMatrix(); setPx(); } rollA = v[8]; if (rollA) camera.rotateZ(rollA);
+  controls.target.set(v[4], v[5], v[6]); const c = Math.cos(v[2]), gx = v[4] + Math.sin(v[1]) * c * v[3], gz = v[6] + Math.cos(v[1]) * c * v[3]; camera.position.set(v[4] + Math.sin(v[1]) * c * v[3], Math.max(.7, gh(gx, gz) + (casting === "finale" ? 1.35 : 2.6) * sm(15, 24, Math.hypot(gx, gz)), v[5] + Math.sin(v[2]) * v[3]), v[6] + Math.cos(v[1]) * c * v[3]); camera.lookAt(controls.target); if (camera.fov !== v[7]) { camera.fov = v[7]; camera.updateProjectionMatrix(); setPx(); } rollA = v[8]; if (rollA) camera.rotateZ(rollA);
   if (rig.t >= K[n - 1][0]) { const d = rig.done; rig = null; rollA = 0; controls.enabled = !play.on; if (play.on) { play.from = camera.position.clone(); play.fromT = controls.target.clone(); play.blend = 0; } if (d) d(); }
 }
 /* 法阵：四层画好的线稿，各转各的，从圆心向外“写”出来 */
@@ -734,13 +738,14 @@ async function toggleGesture() {
 /* ============ 9. 光影、初始化与主循环 ============ */
 let canFloat = false, zoomFx = 0, whiteFx = 0, shake = 0; S.uIceT = 0; S.uCast.tv = 0;
 const SKIES = { // 天顶、中段、地平线、极光两色、雾、月光、天光、地光、极光强度、火云、漩涡
-  aurora: [0x050a24, 0x0c2350, 0x1d5a72, 0x2af0a0, 0x3a7aff, 0x16405e, 0x8fb4f0, 0x2a4a80, 0x101a38, 1.25, 0, 0], rose: [0x0c0828, 0x2c1658, 0x8a3a86, 0xff6ac8, 0x7a5aff, 0x4a2a66, 0xb0a8f0, 0x4a3a86, 0x201438, 1.05, 0, 0],
+  aurora: [0x02040f, 0x081535, 0x2a3566, 0x28c8a0, 0x5a5cff, 0x101d44, 0x7f9ce0, 0x20346c, 0x10142c, .62, 0, 0], rose: [0x0c0828, 0x2c1658, 0x8a3a86, 0xff6ac8, 0x7a5aff, 0x4a2a66, 0xb0a8f0, 0x4a3a86, 0x201438, 1.05, 0, 0],
   sunset: [0x140c34, 0x4a1c5c, 0xe0623c, 0xff8a5a, 0xd04aa8, 0x6a3450, 0xd8b0c8, 0x5a3c70, 0x2c1830, .5, .38, 0], snow: [0x040a20, 0x0c2050, 0x2c569a, 0x4ab8ff, 0x6a7aff, 0x1c3a70, 0xa0c4ff, 0x30508e, 0x121e40, .55, 0, 0],
+  night: [0x010208, 0x040a1e, 0x10183a, 0x28c8a0, 0x5a5cff, 0x080e24, 0x4a62a4, 0x14224c, 0x0a0e20, .05, 0, 0],
   vortex: [0x0a0424, 0x2a0e5a, 0xa8589a, 0xff8ae0, 0x9a6aff, 0x3e2468, 0xc8a8ff, 0x4a3490, 0x1c1240, .5, 0, 1], ice: [0x06143c, 0x1a4a9c, 0x7cc0ee, 0xbfeaff, 0x6a9aff, 0x3a72b0, 0xd0e8ff, 0x4a7cc0, 0x1c3464, 1.7, 0, 0],
   fire: [0x0c0418, 0x3a0c2a, 0xb84418, 0xff6a4a, 0xff3a8a, 0x481c2c, 0xe09a88, 0x4c2a48, 0x241020, .2, .5, 0], deep: [0x030618, 0x0a1450, 0x2a4ab0, 0x4a8aff, 0xb06aff, 0x14245c, 0x9ab8ff, 0x2a4494, 0x0e1638, 1.8, 0, 0]
 };
 const skyT = {}; let skyRate = 1.4;
-function skyTo(n, now) { const v = SKIES[n], K = ["uTop", "uMid", "uHor", "uA1", "uA2"]; K.forEach((k, i) => skyT[k] = COL(v[i])); skyT.fog = COL(v[5]); skyT.moon = COL(v[6]).multiplyScalar(.62); skyT.sa = COL(v[7]); skyT.ga = COL(v[8]); skyT.n = [v[9], v[10], v[11]]; if (now) stepSky(1e3); }
+function skyTo(n, now) { const v = SKIES[n], K = ["uTop", "uMid", "uHor", "uA1", "uA2"]; K.forEach((k, i) => skyT[k] = COL(v[i])); skyT.fog = COL(v[5]); skyT.moon = COL(v[6]).multiplyScalar(.46); skyT.sa = COL(v[7]).multiplyScalar(.72); skyT.ga = COL(v[8]).multiplyScalar(.8); skyT.n = [v[9], v[10], v[11]]; if (now) stepSky(1e3); }
 function stepSky(dt) { const e = 1 - Math.exp(-skyRate * dt); ["uTop", "uMid", "uHor", "uA1", "uA2"].forEach(k => SKY[k].value.lerp(skyT[k], e)); S.uFogC.value.lerp(skyT.fog, e); S.uMoonC.value.lerp(skyT.moon, e); S.uSkyA.value.lerp(skyT.sa, e); S.uGrdA.value.lerp(skyT.ga, e); ["uAur", "uFire", "uVor"].forEach((k, i) => SKY[k].value += (skyT.n[i] - SKY[k].value) * e); stars.material.uniforms.uStar.value = 1 - SKY.uFire.value * .7 - SKY.uVor.value * .5; moonSp.material.opacity = 1 - SKY.uVor.value * .85; }
 function setMood(k, quiet) { config.theme = mood = k; skyTo(k); applyTextAndThemeUI(); if (!quiet) { AudioEngine.sfx("morph"); title(THEMES[k].label, THEMES[k].sub); shock(.35, THEMES[k].c, 40, 2); } }
 const LEVELS = [{ px: 2.4e6, refl: .45, aa: 2, part: 1, sp: 1, bloom: true, sky: 3 }, { px: 1.6e6, refl: .33, aa: 0, part: .75, sp: .85, bloom: true, sky: 3 }, { px: 1.05e6, refl: 0, aa: 0, part: .5, sp: .65, bloom: true, sky: 4 }, { px: .6e6, refl: 0, aa: 0, part: .35, sp: .5, bloom: false, sky: 5 }];
@@ -772,7 +777,7 @@ function initScene() {
      {vec2 b=min(v0,1.-v0);v=mix(v0,v,smoothstep(0.,.16,min(b.x,b.y)));}v=clamp(v,.001,.999);vec2 d=v-vec2(.5,.46);if(uZ>.01){c=vec3(0.);for(int i=0;i<10;i++){float s=float(i)/10.;c+=vec3(T(v-d*uZ*.2*s*1.12).r,T(v-d*uZ*.2*s).g,T(v-d*uZ*.2*s*.88).b);}c*=.1;}
      else{c=T(v);vec3 n=T(v+vec2(0.,px.y)),s=T(v-vec2(0.,px.y)),e=T(v+vec2(px.x,0.)),w=T(v-vec2(px.x,0.));float a=Y(n),b=Y(s),f=Y(e),g=Y(w),m=Y(c),r=max(max(a,b),max(max(f,g),m))-min(min(a,b),min(min(f,g),m));
       if(r>.09){vec2 t=vec2(-(a-b),f-g);t=normalize(t+1e-5)*px;c=mix(c,(T(v+t*.9)+T(v-t*.9)+T(v+t*.4)+T(v-t*.4))*.25,.72);}else c+=(c-(n+s+e+w)*.25)*.25;}
-     c=max(c,0.);if(uInv>.5){float y=Y(c),s1=smoothstep(.3,.35,y),s2=smoothstep(.72,.8,y);gl_FragColor=vec4(mix(mix(vec3(.02,.005,.07),uIC,s1),vec3(1.,.985,.95),s2),1.);return;}if(uL>.01){vec2 q=(v0-.5)*vec2(asp,1.);float a=atan(q.y,q.x)*26.,i=floor(a),t=floor(uT*16.),z=H1(i+t*7.);float w=abs(fract(a)-.5);c+=vec3(1.,.97,.92)*step(.52,z)*smoothstep(.5,.1,w/(.25+z*.6))*smoothstep(.34+z*.22,.95,length(q))*uL*.75;}c+=vec3(1.,.93,.96)*uW;float mx=max(c.r,max(c.g,c.b))+1e-4,tm=mx<.55?mx:.55+.45*(1.-exp(-(mx-.55)/.45*.8));vec3 hp=c*tm/mx,h=max(c-.55,0.),pc=min(c,.55)+.45*(1.-exp(-h/.45*.8));c=mix(hp,pc,.32);c=mix(c,c*c*(3.-2.*c),.42);float l=Y(c);c=mix(vec3(l),c,1.1);c+=vec3(-.004,.002,.014)*(1.-l);c*=1.-dot(d,d)*.62;gl_FragColor=vec4(c,1.);}` }); composer.addPass(gradePass);
+     c=max(c,0.);if(uInv>.5){float y=Y(c),s1=smoothstep(.3,.35,y),s2=smoothstep(.72,.8,y);gl_FragColor=vec4(mix(mix(vec3(.02,.005,.07),uIC,s1),vec3(1.,.985,.95),s2),1.);return;}if(uL>.01){vec2 q=(v0-.5)*vec2(asp,1.);float a=atan(q.y,q.x)*26.,i=floor(a),t=floor(uT*16.),z=H1(i+t*7.);float w=abs(fract(a)-.5);c+=vec3(1.,.97,.92)*step(.52,z)*smoothstep(.5,.1,w/(.25+z*.6))*smoothstep(.34+z*.22,.95,length(q))*uL*.75;}c+=vec3(1.,.93,.96)*uW;float mx=max(c.r,max(c.g,c.b))+1e-4,tm=mx<.55?mx:.55+.45*(1.-exp(-(mx-.55)/.45*.8));vec3 hp=c*tm/mx,h=max(c-.55,0.),pc=min(c,.55)+.45*(1.-exp(-h/.45*.8));c=mix(hp,pc,.32);c=mix(c,c*c*(3.-2.*c),.42);float l=Y(c);c=mix(vec3(l),c,1.1);c+=vec3(-.004,.002,.014)*(1.-l);c*=1.-dot(d,d)*.86;c=mix(c*vec3(.95,.985,1.06),c*vec3(1.045,1.,.94),smoothstep(.12,.6,l));gl_FragColor=vec4(c,1.);}` }); composer.addPass(gradePass);
   controls = new THREE.OrbitControls(camera, renderer.domElement); Object.assign(controls, { enableDamping: true, dampingFactor: .06, enablePan: false, minDistance: 9, maxDistance: 31 * fitK, minAzimuthAngle: -1.15, maxAzimuthAngle: 1.15, minPolarAngle: .75, maxPolarAngle: 1.6, rotateSpeed: .55, zoomSpeed: .7 });
   S.uMap.value = makeAtlas(); TOWN = townMat(); LAMP = ptsMat(PULL + `attribute vec3 aC,aD;void main(){vec4 w=modelMatrix*vec4(position,1.);w.xyz=pull(w.xyz);vec4 mv=viewMatrix*w;float s=aD.x*(aD.x>1.2?1.15:1.45)*(1.+uBeat*.25);${PS("s", 120)}float on=smoothstep(0.,5.,uWave-length(w.xz));vCol=vec4(aC*(aD.x>1.2?1.1:2.1)*(1.-uGal*.55),on*fd*(1.-aD.z*.38+aD.z*.38*sin(uTime*2.2+aD.y))*exp(-length(mv.xyz)*.006));vType=aD.x>1.2&&aD.x<2.2&&aD.z>.5?1.:0.;}`);
   buildSky(); buildGround(); buildMountains(); buildTree(); buildTown(); buildSnow(); buildFX(); buildHeartWall(); buildSpellKit(); buildPolaroids(); buildIntro(); noRefl.push(ground, snow, movers.backFir); mood = config.theme; skyTo(mood, true); addHit(scene, 1.3, TREE_H + .8, () => { burst(topper.position, 140, 9, 1, [0xffd27a, 0xffffff], .5); fireworkShow(); });
@@ -810,7 +815,7 @@ function step(dt) {
   S.uFlashC.value.multiplyScalar(Math.exp(-2.3 * dt)); zoomFx = Math.max(0, zoomFx - dt * 1.5); whiteFx *= Math.exp(-3.2 * dt); shake *= Math.exp(-3 * dt); gradePass.uniforms.uZ.value = zoomFx * zoomFx; gradePass.uniforms.uW.value = whiteFx;
   stepSky(dt); stepFaces(); stepTown(dt); if (play.on) stepPlay(dt); if (rig) stepRig(dt); else if (play.on) camPlay(dt); else { spin *= Math.exp(-2.5 * dt); controls.autoRotate = started && Math.abs(spin) > .002; controls.autoRotateSpeed = spin * 60; if (!started) introCam(); else controls.update(); }
   const ox = camera.position.x, oy = camera.position.y; if (shake > .02) { camera.position.x += Math.sin(time * 61) * shake * .22; camera.position.y += Math.sin(time * 47) * shake * .22; } camera.updateMatrixWorld(); stepIntro(dt);
-  stepCaster(dt); stepPhotos(dt); stepSpells(dt); updatePointing(dt); updateBubble(); stepFX(dt); if (shake > .02) { after(0, () => { }); }
+  stepCaster(dt); stepPhotos(dt); stepSpells(dt); updatePointing(dt); updateBubble(); stepFX(dt); if (hero) { stepBoy(dt); stepBlobs(); stepFinale(dt); } if (shake > .02) { after(0, () => { }); }
   topper.rotation.y = time * .5; const on = Math.min(1, Math.max(0, (S.uWave.value - 6) / 2)), kt = Math.max(0, 1 - gal * 1.6); topper.scale.setScalar(Math.max(.001, (.35 + .65 * outBack(on)) * kt)); topRay.material.rotation = Math.sin(time * .3) * .2; topRay.scale.setScalar((5.4 + Math.sin(time * 2) * .5 + beat * 1.6) * on + .01); ribbons.forEach(r => r.visible = gal < .34); core.scale.setScalar(Math.max(.001, 1 - gal * 1.5)); sprigs.visible = balls.visible = gal < .97;
   const I = ground.material.uniforms.uIce; I.value = ease(I.value, S.uIceT, 1.6, dt); 
 }
@@ -819,6 +824,7 @@ let memoryRun = 0; function stopMemories() { memoryRun++; $("photo-modal").class
 function playMemories() { const n = config.photos.length; if (!n) return showToast("还没有照片，点「自定义」添加吧"); if (casting) return; stopMemories(); const run = memoryRun; setShape("heart"); $("photo-modal").classList.add("playing"); for (let i = 0; i < n; i++) after(.8 + i * 3.8, () => { if (run === memoryRun) openPhotoModal(i); }); after(.8 + n * 3.8, () => { if (run === memoryRun) { closePhoto(); setShape("tree"); after(1.2, fireworkShow); } }); }
 
 /* ============ 12. 事件与启动 ============ */
+/*__FINALE__*/
 /*__INTRO__*/
 // 祝福语一句一句出现：宽屏写在右侧，手机像字幕一样浮现
 let messageRun = 0;
@@ -834,13 +840,14 @@ function revealMessage() {
 }
 /*__CLAY__*/
 /*__CHARS__*/
+/*__DOLLS__*/
 /*__TOWN__*/
 /*__PLAY__*/
 function bindEvents() {
   const on = (id, ev, fn) => $(id).addEventListener(ev, fn);
   on("btn-start-gift", "click", startGift); on("btn-skip", "click", () => INTRO.fast = true);
   document.querySelectorAll("[data-shape]").forEach(b => b.addEventListener("click", () => setShape(b.dataset.shape)));
-  on("btn-firework", "click", fireworkShow); on("btn-music", "click", () => AudioEngine.toggle());
+  on("btn-firework", "click", finale); on("btn-music", "click", () => AudioEngine.toggle());
   on("btn-spell", "click", () => $("spell-tray").classList.toggle("open")); on("btn-tour", "click", tour); on("btn-mood", "click", () => { const K = Object.keys(THEMES); if (!casting) setMood(K[(K.indexOf(mood) + 1) % K.length]); });
   Object.keys(SPELLS).forEach(k => { const s = SPELLS[k], b = document.createElement("button"); b.className = "spell-btn"; b.dataset.spell = k; b.innerHTML = `<i>${s.icon}</i><b>${s.name}</b><small>${s.sub}</small>`; b.onclick = () => { b.blur(); $("spell-tray").classList.remove("open"); play.on ? castPlay(k) : cast(k); }; $("spell-tray").appendChild(b); });
   on("btn-random-photo", "click", playMemories); on("btn-toggle-gesture", "click", toggleGesture);
@@ -865,9 +872,9 @@ function bindEvents() {
     document.querySelectorAll("[data-q]").forEach(x => x.classList.toggle("on", x === b));
   }));
   on("btn-reset-music", "click", () => { config.musicData = config.musicName = ""; applyTextAndThemeUI(); if (AudioEngine.isPlaying) AudioEngine.start(); showToast("已恢复圣诞音乐盒"); });
-  [["input-title", "title"], ["input-recipient", "recipient"], ["input-message", "message"], ["input-firework", "firework"]].forEach(([id, k]) => on(id, "input", e => { config[k] = e.target.value; applyTextAndThemeUI(); }));
+  [["input-title", "title"], ["input-recipient", "recipient"], ["input-message", "message"], ["input-firework", "firework"], ["input-nick", "nick"]].forEach(([id, k]) => on(id, "input", e => { config[k] = e.target.value; applyTextAndThemeUI(); }));
   on("btn-export-html", "click", exportSingleFileHTML);
 }
 bindEvents(); applyTextAndThemeUI(); renderPhotoPreviews();
-try { initScene(); bindPlay(); requestAnimationFrame(animate); setTimeout(() => { buildArcana(); setTimeout(() => renderer.compile(scene, camera), 250); }, 900); /* 趁欢迎页把魔法备好 */ }
+try { initScene(); bindPlay(); requestAnimationFrame(animate); setTimeout(() => { buildArcana(); buildFinale(); setTimeout(() => renderer.compile(scene, camera), 250); }, 900); /* 趁欢迎页把魔法备好 */ }
 catch (e) { console.error(e); showToast("这个浏览器打不开 3D 画面，请换用新版 Chrome、Edge 或 Safari", 60000); }
