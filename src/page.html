@@ -49,6 +49,18 @@
   </div>
 </div>
 
+<div id="hud">
+  <section id="quest" class="hud-box"><button id="quest-head" aria-label="展开或收起任务"><b id="quest-goal">寻找许愿星</b><em id="quest-n">0 / 5</em></button><ul id="quest-list"></ul></section>
+  <div id="hud-top"><button id="btn-play-spell" class="hud-btn" title="魔法（Q）">✨<em>魔法</em></button><button id="btn-play-mood" class="hud-btn" title="换个天色">🌗<em>天色</em></button><button id="btn-play-music" class="hud-btn" title="音乐">🎵<em>音乐</em></button><button id="btn-overview" class="hud-btn" title="俯瞰全景（M）">🏰<em>俯瞰全景</em></button></div>
+  <canvas id="map" width="260" height="260" aria-hidden="true"></canvas>
+  <div id="fly"><span><b id="fly-spd">0</b>速度</span><span><b id="fly-alt">0</b>高度</span><span><b id="fly-ring">0/5</b>光环</span></div>
+  <div id="keys"><kbd>WASD</kbd>走动 <kbd>Shift</kbd>奔跑 <kbd>空格</kbd>跳，按住滑翔 <kbd>点击</kbd>扔雪球 <kbd>1–4</kbd>魔法</div>
+  <div id="tip" role="status"></div>
+  <button id="prompt"><kbd>E</kbd><span id="prompt-text"></span></button>
+  <div id="joy" aria-hidden="true"><i id="joy-nub"></i></div>
+  <div id="tbs"><button id="tb-snow" class="tb">雪球</button><button id="tb-jump" class="tb big">跳</button><button id="tb-dash" class="tb">冲刺</button></div>
+  <div id="star-pop" aria-live="polite"><i>⭐</i><b id="star-pop-n"></b></div>
+</div>
 <div id="spell-tray" class="glass-panel" role="menu" aria-label="选择魔法"></div>
 <nav class="fixed bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-20" aria-label="控制栏">
   <div class="glass-panel rounded-full p-1.5 flex items-center gap-0.5 sm:gap-1">
@@ -57,7 +69,8 @@
       <button data-shape="galaxy" class="bar-btn" title="星河"><span aria-hidden="true">🌌</span><span class="bar-label">星河</span></button>
       <button data-shape="heart" class="bar-btn" title="照片墙"><span aria-hidden="true">💗</span><span class="bar-label">照片墙</span></button>
     </div>
-    <button id="btn-spell" class="bar-btn spell-main" title="魔法"><span aria-hidden="true">✨</span><span>魔法</span></button>
+    <button id="btn-walk" class="bar-btn walk-main" title="走进小镇"><span aria-hidden="true">🚶</span><span>走进小镇</span></button>
+    <button id="btn-spell" class="bar-btn" title="魔法"><span aria-hidden="true">✨</span><span class="bar-label">魔法</span></button>
     <button id="btn-firework" class="bar-btn" title="放烟花"><span aria-hidden="true">🎆</span><span class="bar-label">烟花</span></button>
     <button id="btn-music" class="bar-btn" title="播放或暂停音乐"><span id="music-icon" aria-hidden="true">🎵</span><span class="bar-label" id="music-label">音乐</span></button>
     <button id="btn-open-settings" class="bar-btn" title="自定义"><span aria-hidden="true">🎨</span><span class="bar-label" id="settings-label">自定义</span></button>
@@ -132,7 +145,7 @@
       <span class="gift-lid"><i class="gift-rib"></i><i class="bow l"></i><i class="bow r"></i><i class="knot"></i></span>
     </button>
     <div class="nojs-tip"><b>现在是文件预览，礼物还拆不开</b><span>请用手机或电脑的浏览器打开这个文件</span></div>
-    <p class="js-tip text-base text-pink-100">拆开礼物，点亮整座小镇</p>
+    <p class="js-tip text-base text-pink-100">拆开礼物，走进这座小镇</p>
     <p class="js-tip text-xs text-pink-200/70 mt-2">打开声音更好听</p>
   </div>
 </div>
