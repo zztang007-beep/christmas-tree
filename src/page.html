@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>圣诞小镇 · 为你点亮的雪夜</title>
+<style>/*__FONTS__*/</style>
+<style>/*__CSS__*/</style>
+<script>/*__LIBS__*/</script>
+</head>
+<body class="waiting nojs">
+<div id="canvas-container"></div>
+<div id="bubble" role="status"></div>
+<div id="hand-cursor" aria-hidden="true"></div>
+<div id="countdown" aria-hidden="true"></div>
+<div id="subtitle" class="md:hidden"></div>
+
+<div id="spell-title" aria-live="polite"><div id="spell-name"></div><div id="spell-sub"></div></div>
+
+<aside id="right-blessing-panel" class="pointer-events-none fixed right-8 top-[40%] -translate-y-1/2 z-10 hidden md:block max-w-[270px] text-right select-none">
+  <div id="display-title" class="font-script text-4xl lg:text-5xl leading-tight text-pink-200 title-glow mb-4"></div>
+  <div id="display-recipient" class="text-base text-pink-100 mb-3"></div>
+  <div id="display-message" class="text-sm leading-8 text-pink-50/85 whitespace-pre-line"></div>
+</aside>
+
+<div class="pointer-events-none fixed top-4 inset-x-0 z-10 flex flex-col items-center md:hidden px-4 text-center">
+  <div id="mobile-title" class="font-script text-3xl leading-snug text-pink-200 title-glow"></div>
+  <div id="mobile-recipient" class="text-xs text-pink-100/90 mt-1"></div>
+</div>
+
+<div id="toast" class="fixed top-5 left-1/2 z-[60] pointer-events-none" role="status">
+  <div class="glass-panel rounded-full px-5 py-2.5 text-xs sm:text-sm text-pink-50"><span id="toast-text"></span></div>
+</div>
+
+<div class="fixed right-3 sm:right-5 bottom-[84px] md:bottom-5 z-20 flex flex-col items-end gap-2">
+  <div id="camera-box" class="hidden glass-panel rounded-2xl p-1.5 w-36 sm:w-44">
+    <div class="relative rounded-xl overflow-hidden bg-black/60 aspect-[4/3]">
+      <video id="gesture-video" class="hidden" playsinline muted></video>
+      <canvas id="gesture-canvas" class="w-full h-full object-cover"></canvas>
+      <div id="gesture-badge" class="absolute bottom-1.5 inset-x-1.5 text-[11px] text-center bg-black/65 text-pink-200 rounded-md py-0.5 truncate">正在加载手势模型</div>
+    </div>
+  </div>
+  <div id="gesture-help" class="hidden glass-panel rounded-2xl px-3 py-2 w-36 sm:w-44 text-xs leading-6 text-pink-50">✊ 聚成树　🖐 星河<br>✌️ 照片墙　👍 烟花<br>☝️ 指照片 1 秒打开<br><b class="text-pink-200">✊ 画圈再 🖐 天降法阵</b></div>
+  <div id="side" class="flex flex-col items-end gap-2">
+    <button id="btn-tour" class="side-btn"><span aria-hidden="true">🎬</span><em>小镇漫游</em></button>
+    <button id="btn-mood" class="side-btn"><span aria-hidden="true">🌗</span><em>换个天色</em></button>
+    <button id="btn-random-photo" class="side-btn"><span aria-hidden="true">🎞️</span><em>播放回忆</em></button>
+    <button id="btn-toggle-gesture" class="side-btn"><span aria-hidden="true">✋</span><em id="gesture-btn-label">手势控制</em></button>
+  </div>
+</div>
+
+<div id="spell-tray" class="glass-panel" role="menu" aria-label="选择魔法"></div>
+<nav class="fixed bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-20" aria-label="控制栏">
+  <div class="glass-panel rounded-full p-1.5 flex items-center gap-0.5 sm:gap-1">
+    <div class="shape-group" role="group" aria-label="变换造型">
+      <button data-shape="tree" class="bar-btn" title="圣诞树"><span aria-hidden="true">🎄</span><span class="bar-label">树</span></button>
+      <button data-shape="galaxy" class="bar-btn" title="星河"><span aria-hidden="true">🌌</span><span class="bar-label">星河</span></button>
+      <button data-shape="heart" class="bar-btn" title="照片墙"><span aria-hidden="true">💗</span><span class="bar-label">照片墙</span></button>
+    </div>
+    <button id="btn-spell" class="bar-btn spell-main" title="魔法"><span aria-hidden="true">✨</span><span>魔法</span></button>
+    <button id="btn-firework" class="bar-btn" title="放烟花"><span aria-hidden="true">🎆</span><span class="bar-label">烟花</span></button>
+    <button id="btn-music" class="bar-btn" title="播放或暂停音乐"><span id="music-icon" aria-hidden="true">🎵</span><span class="bar-label" id="music-label">音乐</span></button>
+    <button id="btn-open-settings" class="bar-btn" title="自定义"><span aria-hidden="true">🎨</span><span class="bar-label" id="settings-label">自定义</span></button>
+  </div>
+</nav>
+
+<div id="photo-modal" class="modal fixed inset-0 z-40 flex items-center justify-center bg-black/65 p-5" role="dialog" aria-label="照片">
+  <div id="polaroid" class="polaroid">
+    <button id="btn-close-photo" class="polaroid-close" aria-label="关闭">✕</button>
+    <span class="tape" aria-hidden="true"></span>
+    <div class="polaroid-img"><img id="modal-photo-img" alt="圣诞记忆" /></div>
+    <div class="flex items-center justify-between gap-2 pt-3">
+      <button id="btn-prev-photo" class="pol-btn" aria-label="上一张">‹</button>
+      <span id="modal-photo-caption" class="text-sm truncate"></span>
+      <button id="btn-next-photo" class="pol-btn" aria-label="下一张">›</button>
+    </div>
+  </div>
+</div>
+
+<div id="settings-modal" class="modal fixed inset-0 z-30 flex justify-end bg-black/30" role="dialog" aria-label="自定义小镇">
+  <div class="drawer glass-panel w-full max-w-md h-full flex flex-col">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
+      <div>
+        <h2 class="text-lg text-pink-100">自定义小镇</h2>
+        <p class="text-xs text-pink-200/70 mt-0.5">改完导出成一个文件，发给 TA 就能打开</p>
+      </div>
+      <button id="btn-close-settings" class="w-11 h-11 rounded-full hover:bg-white/10 text-pink-100" aria-label="关闭">✕</button>
+    </div>
+    <div class="flex-1 overflow-y-auto subtle-scrollbar p-5 space-y-6 text-sm">
+      <div>
+        <div class="field-label">天色</div>
+        <div id="theme-grid" class="grid grid-cols-4 gap-2"></div>
+      </div>
+      <div><div class="field-label">画质（觉得卡就选流畅，只影响这台设备）</div><div class="grid grid-cols-3 gap-2"><button data-q="auto" class="theme-btn on q">自动</button><button data-q="2" class="theme-btn q">流畅</button><button data-q="0" class="theme-btn q">精美</button></div></div>
+      <div>
+        <div class="flex justify-between"><span class="field-label">照片（可多选，会挂上树、拼成爱心墙）</span><span id="photo-count-badge" class="text-xs text-pink-300"></span></div>
+        <label for="input-photos" class="block rounded-2xl border border-dashed border-pink-300/50 bg-pink-300/5 hover:bg-pink-300/15 transition p-4 text-center cursor-pointer text-pink-100">
+          选择照片<span class="block text-xs text-pink-200/70 mt-1">会自动压缩，建议 3 到 12 张</span>
+        </label>
+        <input id="input-photos" type="file" accept="image/*" multiple />
+        <div id="photo-preview-grid" class="grid grid-cols-3 gap-2 mt-3"></div>
+      </div>
+      <div>
+        <div class="flex justify-between gap-3"><span class="field-label shrink-0">背景音乐</span><span id="music-status-badge" class="text-xs text-pink-300 truncate"></span></div>
+        <div class="flex gap-2">
+          <label for="input-music" class="flex-1 soft-btn text-center cursor-pointer">上传 MP3 / WAV</label>
+          <button id="btn-reset-music" class="soft-btn">恢复默认</button>
+        </div>
+        <input id="input-music" type="file" accept="audio/*" />
+      </div>
+      <div class="space-y-4">
+        <div><label class="field-label" for="input-title">艺术字标题</label><input id="input-title" type="text" class="field" /></div>
+        <div><label class="field-label" for="input-recipient">收件人称呼</label><input id="input-recipient" type="text" class="field" /></div>
+        <div><label class="field-label" for="input-firework">烟花里炸开的字（10 字以内效果最好）</label><input id="input-firework" type="text" maxlength="14" class="field" /></div>
+        <div><label class="field-label" for="input-message">祝福语（支持换行）</label><textarea id="input-message" rows="5" class="field leading-6 resize-none"></textarea></div>
+      </div>
+    </div>
+    <div class="p-5 border-t border-white/10">
+      <button id="btn-export-html" class="glow-btn w-full rounded-2xl py-3.5 text-base text-white">🎁 导出成品 HTML</button>
+      <p class="text-xs text-center text-pink-200/70 mt-2.5">照片、音乐、文字和 3D 引擎都装在这一个文件里</p>
+    </div>
+  </div>
+</div>
+
+<div id="welcome-overlay" class="fixed inset-0 z-50 flex items-center justify-center p-6">
+  <div class="text-center w-full max-w-lg">
+    <h1 id="welcome-title" class="font-script text-5xl sm:text-6xl leading-tight text-pink-200 title-glow">Merry Christmas</h1>
+    <p id="welcome-subtitle" class="text-base text-pink-100/90 mt-6"></p>
+    <button id="btn-start-gift" class="gift" aria-label="拆开圣诞礼物">
+      <span class="gift-shadow"></span>
+      <span class="gift-box"><i class="gift-rib"></i></span>
+      <span class="gift-lid"><i class="gift-rib"></i><i class="bow l"></i><i class="bow r"></i><i class="knot"></i></span>
+    </button>
+    <div class="nojs-tip"><b>现在是文件预览，礼物还拆不开</b><span>请用手机或电脑的浏览器打开这个文件</span></div>
+    <p class="js-tip text-base text-pink-100">拆开礼物，点亮整座小镇</p>
+    <p class="js-tip text-xs text-pink-200/70 mt-2">打开声音更好听</p>
+  </div>
+</div>
+
+<script id="gift-config-script">window.__GIFT_CONFIG__ = {};</script>
+<script id="app">
+/*__APP__*/
+</script>
+</body>
+</html>
