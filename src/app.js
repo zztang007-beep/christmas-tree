@@ -92,6 +92,13 @@ const AudioEngine = {
     const t = this.ctx.currentTime + .01, seq = { pop: [84, 91], gift: [79, 84, 88, 91], boom: [48, 72, 79], tick: [84], morph: [72, 76, 79, 84, 88] }[kind];
     seq.forEach((n, i) => this.tone(n, t + i * .06, .07, .5, this.master));
   },
+  bang(v, crackle, pan = 0) { // 礼炮：低频冲击加一层噪声，花开时噼里啪啦
+    if (!this.isPlaying || !this.ctx || this.ctx.currentTime - (this.lb || 0) < .07) return; const c = this.ctx, t = this.lb = c.currentTime + .01; if (!this.nz) { this.nz = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = this.nz.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } if (!this.sky) { this.sky = c.createDynamicsCompressor(); this.sky.connect(this.master); }
+    const out = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); if (out.pan) out.pan.value = Math.max(-.8, Math.min(.8, pan)); out.connect(this.sky); const env = (g, a, d) => { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(a, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + d); };
+    const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(30, t + .4); env(g, .16 + .3 * v, .5 + .4 * v); o.connect(g); g.connect(out); o.start(t); o.stop(t + 1);
+    const n = c.createBufferSource(), f = c.createBiquadFilter(), q = c.createGain(); n.buffer = this.nz; f.type = "lowpass"; f.frequency.setValueAtTime(1500, t); f.frequency.exponentialRampToValueAtTime(140, t + .7); env(q, .07 + .13 * v, .7 + .7 * v); n.connect(f); f.connect(q); q.connect(out); n.start(t, Math.random() * .4, 1.5);
+    if (crackle) for (let i = 0; i < 9; i++) { const s = c.createBufferSource(), h = c.createBiquadFilter(), e = c.createGain(), w = t + .7 + Math.random() * 1.7; s.buffer = this.nz; h.type = "highpass"; h.frequency.value = 2600; e.gain.setValueAtTime(.03 + Math.random() * .035, w); e.gain.exponentialRampToValueAtTime(.0001, w + .045); s.connect(h); h.connect(e); e.connect(out); s.start(w, Math.random(), .06); }
+  },
   queueSong(t0) {
     const s = SONGS[this.song++ % SONGS.length], spb = 60 / s.bpm;
     for (let r = 0; r < s.repeat; r++) {
@@ -173,14 +180,14 @@ const u = v => ({ value: v });
 const S = { // 全场共用的光照参数
   uTime: u(0), uBeat: u(0), uWave: u(0), uGal: u(0), uPx: u(500), uGain: u(1), uMap: u(null), uLM: u(null), uSky: u(null), tN, tL,
   uMoonD: u(V3(-.45, .62, .5).normalize()), uMoonC: u(COL(0)), uSkyA: u(COL(0)), uGrdA: u(COL(0)), uFogC: u(COL(0)), uTreeC: u(COL(0xffb866)),
-  uFlashP: u(V3(0, 6, 0)), uFlashC: u(COL(0)), uCast: u(0), uLanP: u(V3(0, 0, 0)), uLanK: u(0), uFoot: u(V3(0, 0, 0)), uTint: u(COL(0xffffff)), uTintK: u(0), uCP: u(new THREE.Vector4(0, -50, 0, 1.6)), uCC: u(COL(0)), uPull: u(new THREE.Vector4(0, 20, 0, 0)), uWv: u(new THREE.Vector4(0, 0, 0, 0)), uWvC: u(COL(0xffffff))
+  uFlashP: u(V3(0, 6, 0)), uFlashC: u(COL(0)), uCast: u(0), uRY: u(0), uLanP: u(V3(0, 0, 0)), uLanK: u(0), uFoot: u(V3(0, 0, 0)), uTint: u(COL(0xffffff)), uTintK: u(0), uCP: u(new THREE.Vector4(0, -50, 0, 1.6)), uCC: u(COL(0)), uPull: u(new THREE.Vector4(0, 20, 0, 0)), uWv: u(new THREE.Vector4(0, 0, 0, 0)), uWvC: u(COL(0xffffff))
 };
-const LIGHT = `uniform vec4 uCP;uniform vec3 uCC;uniform vec3 uMoonD,uMoonC,uSkyA,uGrdA,uFogC,uTreeC,uFlashP,uFlashC;uniform vec3 uLanP;uniform float uWave,uTime,uBeat,uGal,uCast,uLanK;uniform sampler2D uLM,uSky;
+const LIGHT = `uniform vec4 uCP;uniform vec3 uCC;uniform vec3 uMoonD,uMoonC,uSkyA,uGrdA,uFogC,uTreeC,uFlashP,uFlashC;uniform vec3 uLanP;uniform float uRY,uWave,uTime,uBeat,uGal,uCast,uLanK;uniform sampler2D uLM,uSky;
 vec3 sky(vec3 d){return texture2D(uSky,vec2(atan(d.z,d.x)/6.28318+.5,clamp(asin(clamp(d.y,0.,1.))/1.5708,.01,.99))).rgb;}
 vec3 lit(vec3 alb,vec3 N,vec3 W,float gl){vec3 V=normalize(cameraPosition-W);float d=length(W.xz),on=smoothstep(0.,7.,uWave-d);
  vec3 L=uMoonC*max(dot(N,uMoonD),0.)+mix(uGrdA,uSkyA,N.y*.5+.5);
- L+=texture2D(uLM,W.xz/${LMS}.+.5).rgb*vec3(1.,.66,.36)*on*exp(-max(W.y,0.)*.17)*2.5;
- vec3 T=vec3(0.,4.5,0.)-W;float t=dot(T,T);L+=uTreeC*min(uWave*.2,1.)*(.3+.7*max(dot(N,normalize(T)),0.))*34./(34.+t)*(1.2+uBeat*.35);
+ L+=texture2D(uLM,W.xz/${LMS}.+.5).rgb*vec3(1.,.66,.36)*on*exp(-max(W.y-uRY,0.)*.17)*(uRY>1.?1.:2.5);
+ vec3 T=vec3(0.,4.5+uRY,0.)-W;float t=dot(T,T);L+=uTreeC*(uRY>1.?.2:1.)*min(uWave*.2,1.)*(.3+.7*max(dot(N,normalize(T)),0.))*34./(34.+t)*(1.2+uBeat*.35);
  T=uFlashP-W;t=dot(T,T);L+=uFlashC*(.3+.7*max(dot(N,normalize(T)),0.))*160./(160.+t);
  if(uLanK>.01){T=uLanP-W;t=dot(T,T);L+=vec3(1.,.62,.28)*uLanK*(.35+.65*max(dot(N,normalize(T)),0.))*3.2/(1.+t*.55);}
  vec3 R=reflect(-V,N);float f=pow(1.-max(dot(N,V),0.),4.);
@@ -345,12 +352,12 @@ function buildGround() {
   reflRT = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, type: canFloat ? THREE.HalfFloatType : THREE.UnsignedByteType }); ground.material.uniforms.uRefl.value = reflRT.texture; reflCam = new THREE.PerspectiveCamera();
 }
 function renderReflection() { // 把相机翻到冰面以下再拍一张
-  const p = camera.position, walk = play.on && !rig, t = walk ? play.look : controls.target, roll = walk ? play.mode === "sleigh" ? play.roll * .35 : 0 : rollA; reflCam.position.set(p.x, -p.y, p.z); reflCam.up.set(0, -1, 0); reflCam.lookAt(t.x, -t.y, t.z); reflCam.updateMatrixWorld(); reflCam.matrixWorldInverse.copy(reflCam.matrixWorld).invert();
+  const p = camera.position, walk = play.on && !rig, t = walk ? play.look : controls.target, roll = walk ? play.mode === "sleigh" ? play.roll * .35 : 0 : rollA; const h2 = HALL.on ? HALL.y * 2 : 0, rs = HALL.on ? HALL.scene : scene; reflCam.position.set(p.x, h2 - p.y, p.z); reflCam.up.set(0, -1, 0); reflCam.lookAt(t.x, h2 - t.y, t.z); reflCam.updateMatrixWorld(); reflCam.matrixWorldInverse.copy(reflCam.matrixWorld).invert();
   if (roll) { reflCam.rotateZ(-roll); reflCam.updateMatrixWorld(); reflCam.matrixWorldInverse.copy(reflCam.matrixWorld).invert(); }
   reflCam.projectionMatrix.copy(camera.projectionMatrix); reflCam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
   reflM.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(reflCam.projectionMatrix).multiply(reflCam.matrixWorldInverse);
   const vis = noRefl.map(o => o.visible); noRefl.forEach(o => o.visible = false); const fv = movers.fir.visible; if (level > 0) movers.fir.visible = false; const px = S.uPx.value; S.uPx.value = px * reflRT.height / composer.renderTarget1.height;
-  renderer.setRenderTarget(reflRT); renderer.clear(); renderer.render(scene, reflCam); renderer.setRenderTarget(null); S.uPx.value = px; noRefl.forEach((o, i) => o.visible = vis[i]); movers.fir.visible = fv;
+  renderer.setRenderTarget(reflRT); renderer.clear(); renderer.render(rs, reflCam); renderer.setRenderTarget(null); S.uPx.value = px; noRefl.forEach((o, i) => o.visible = vis[i]); movers.fir.visible = fv;
 }
 const noRefl = [];
 function buildMountains() {
@@ -454,7 +461,13 @@ function buildTown() {
 /* ---------- 小火车：绕着冰湖一圈圈开 ---------- */
 /* ---------- 天上：热气球和驯鹿雪橇 ---------- */
 /* ---------- 小动物：点一下会跳起来说话 ---------- */
-const SAY = { bunny: ["雪地里有星星掉下来", "跳三下，愿望就升空啦", "抱抱你，冬天不冷"], bear: ["热可可给你留了一杯", "今天也要被好好爱着", "圣诞快乐，抱一个！"], penguin: ["滑冰吗？我教你", "我排练了一整年的舞步", "帽子是新买的，好看吧"], snow: ["看到你，我都快融化啦", "围巾借你戴，别着凉", "一起等第一颗流星"], fox: ["许个愿吧，我帮你告诉星星", "跟着星光走就到家了", "偷偷告诉你，礼物在树下"] };
+const SAY = {
+  bunny: ["今天的你也好好看", "慢慢走，我等你", "我把最软的雪留给你踩啦", "我数过了，今晚有一万颗星星", "草莓蛋糕分你一半", "你一来，小镇就亮了"],
+  bear: ["热可可不烫啦，可以喝了", "累了就来我这儿歇一会儿", "围巾要围好，别着凉", "今天辛苦啦", "我烤了小饼干，给你留着呢", "开心的事说给我听听吧"],
+  penguin: ["冰面有点滑，慢慢走呀", "我学会转圈了，你看", "你一笑，雪都下得慢了", "帽子好看吗？圣诞限定哦", "今晚的月亮为你加班", "好运在排队，你排第一个"],
+  snow: ["见到你真开心", "我会一直站在这里等你", "雪花落在你头发上，真好看", "明年冬天也要来看我呀", "我不怕冷，你要穿暖一点", "送你一片最完整的雪花"],
+  fox: ["许个愿吧，我替你告诉星星", "城堡的大门开着，快去看看", "今晚的烟花是为你准备的", "我发现了一条会发光的小路", "把烦恼交给我，我埋进雪里", "跟着灯光走，就不会迷路"]
+}, HITSAY = ["哎呀，被你打中啦", "雪球好凉呀，再来一次", "你扔得真准", "轮到我啦，看雪球"], line = o => SAY[o.kind][o.i++ % SAY[o.kind].length];
 function buildCritters() {
   (NARROW ? [["bear", -4.7, 6.6, .25, 1.3], ["bunny", -2.7, 7.7, .1, 1.25], ["penguin", 2.7, 7.6, -.15, 1.3], ["fox", 4.6, 6.4, -.3, 1.3], ["snow", -8.2, 3.6, .6, 1.5], ["bunny", 7.8, 4.4, -.6, 1.15]]
     : [["bear", -7.3, 5.6, .45, 1.45], ["bunny", -5.4, 7.2, .3, 1.35], ["penguin", 5.6, 7, -.3, 1.4], ["fox", 7.6, 5.2, -.45, 1.45], ["snow", -9.8, .6, .8, 1.6], ["bunny", 9.4, 1.4, -.8, 1.25], ["penguin", 9.9, 3.6, -.7, 1.1], ["snow", 18.8, 6, -.9, 1.6]]).forEach(a => critter(...a));
@@ -817,7 +830,7 @@ function animate(ms) {
 function step(dt) {
   beat = AudioEngine.level(beat, dt); S.uTime.value = time; S.uBeat.value = beat; gal = ease(gal, shape === "galaxy" ? 1 : 0, 1.7, dt); S.uGal.value = gal < .002 ? 0 : gal; S.uCast.value = ease(S.uCast.value, S.uCast.tv, 2.5, dt); if (S.igniting) S.uWave.value = Math.min(120, S.uWave.value + dt * (9 + S.uWave.value * .9));
   S.uFlashC.value.multiplyScalar(Math.exp(-2.3 * dt)); zoomFx = Math.max(0, zoomFx - dt * 1.5); whiteFx *= Math.exp(-3.2 * dt); shake *= Math.exp(-3 * dt); gradePass.uniforms.uZ.value = zoomFx * zoomFx; gradePass.uniforms.uW.value = whiteFx;
-  stepSky(dt); stepFaces(); stepTown(dt); if (play.on) stepPlay(dt); if (rig) stepRig(dt); else if (play.on) camPlay(dt); else { spin *= Math.exp(-2.5 * dt); controls.autoRotate = started && Math.abs(spin) > .002; controls.autoRotateSpeed = spin * 60; if (!started) introCam(); else controls.update(); }
+  stepSky(dt); stepFaces(); stepTown(dt); if (play.on) stepPlay(dt); stepHall(dt); if (rig) stepRig(dt); else if (play.on) camPlay(dt); else { spin *= Math.exp(-2.5 * dt); controls.autoRotate = started && Math.abs(spin) > .002; controls.autoRotateSpeed = spin * 60; if (!started) introCam(); else controls.update(); }
   const ox = camera.position.x, oy = camera.position.y; if (shake > .02) { camera.position.x += Math.sin(time * 61) * shake * .22; camera.position.y += Math.sin(time * 47) * shake * .22; } camera.updateMatrixWorld(); stepIntro(dt);
   stepCaster(dt); stepPhotos(dt); stepSpells(dt); updatePointing(dt); updateBubble(); stepFX(dt); if (hero) { stepBoy(dt); stepBlobs(); stepFinale(dt); } if (shake > .02) { after(0, () => { }); }
   topper.rotation.y = time * .5; const on = Math.min(1, Math.max(0, (S.uWave.value - 6) / 2)), kt = Math.max(0, 1 - gal * 1.6); topper.scale.setScalar(Math.max(.001, (.35 + .65 * outBack(on)) * kt)); topRay.material.rotation = Math.sin(time * .3) * .2; topRay.scale.setScalar((5.4 + Math.sin(time * 2) * .5 + beat * 1.6) * on + .01); ribbons.forEach(r => r.visible = gal < .34); core.scale.setScalar(Math.max(.001, 1 - gal * 1.5)); sprigs.visible = balls.visible = gal < .97;
@@ -828,6 +841,7 @@ let memoryRun = 0; function stopMemories() { memoryRun++; $("photo-modal").class
 function playMemories() { const n = config.photos.length; if (!n) return showToast("还没有照片，点「自定义」添加吧"); if (casting) return; stopMemories(); const run = memoryRun; setShape("heart"); $("photo-modal").classList.add("playing"); for (let i = 0; i < n; i++) after(.8 + i * 3.8, () => { if (run === memoryRun) openPhotoModal(i); }); after(.8 + n * 3.8, () => { if (run === memoryRun) { closePhoto(); setShape("tree"); after(1.2, fireworkShow); } }); }
 
 /* ============ 12. 事件与启动 ============ */
+/*__SHOW__*/
 /*__FINALE__*/
 /*__INTRO__*/
 // 祝福语一句一句出现：宽屏写在右侧，手机像字幕一样浮现
@@ -846,6 +860,7 @@ function revealMessage() {
 /*__CHARS__*/
 /*__DOLLS__*/
 /*__TOWN__*/
+/*__HALL__*/
 /*__PLAY__*/
 function bindEvents() {
   const on = (id, ev, fn) => $(id).addEventListener(ev, fn);

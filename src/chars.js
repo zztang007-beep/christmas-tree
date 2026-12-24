@@ -9,5 +9,5 @@ const HS = 1.12, ANI = {
 }, aniCache = {};
 function critter(kind, x, z, ry, s) {
   const d = aniCache[kind] || (aniCache[kind] = (() => { const q = ANI[kind](), K = new Kit(), o5 = MT; MT = 7; sculpt(K, q.g, .044); MT = o5; return { q, k: K, geo: K.geo() }; })()), g = new THREE.Group(); g.add(new THREE.Mesh(d.geo, TOWN)); addFace(g, kind, d.q.face, d.q.head, d.q.box, .8, { k: .08 });
-  g.position.set(x, gh(x, z), z); g.rotation.y = ry; g.scale.setScalar(s); scene.add(g); const o = { g, kind, y: g.position.y, ry, jump: 0, p: rnd(TAU), h: 1.95, i: 0 }; addHit(g, .95, .8, () => { o.jump = 1; say(o, SAY[kind][o.i++ % 3]); AudioEngine.sfx("pop"); burst(o.g.position.clone().setY(o.y + 1.9 * s), 22, 3.2, 3, [0xff8ab8, 0xffffff, 0xffd27a], .34); }); critters.push(o);
+  g.position.set(x, gh(x, z), z); g.rotation.y = ry; g.scale.setScalar(s); scene.add(g); const o = { g, kind, y: g.position.y, ry, jump: 0, p: rnd(TAU), h: 1.95, i: 0 }; addHit(g, .95, .8, () => { o.jump = 1; say(o, line(o)); AudioEngine.sfx("pop"); burst(o.g.position.clone().setY(o.y + 1.9 * s), 22, 3.2, 3, [0xff8ab8, 0xffffff, 0xffd27a], .34); }); critters.push(o);
 }
