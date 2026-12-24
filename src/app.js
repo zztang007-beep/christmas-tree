@@ -17,9 +17,9 @@ const THEMES = {
   snow: { label: "蓝调雪夜", sub: "雪落下来，世界很安静", c: 0x8ac8ff, sw: ["#12306a", "#7ac0ff"], ui: ["246 250 255", "224 236 255", "206 226 255", "152 198 255", "92 150 236", "58 112 206", "10 20 52"] }
 };
 const DEFAULTS = {
-  isExported: false, theme: "aurora", title: "Merry Christmas", recipient: "TO: 特别的你",
-  message: "我在雪夜里\n为你点亮了一座小镇\n每一盏灯都是一个愿望\n愿你被温柔地爱着\n圣诞快乐",
-  firework: "圣诞快乐，我的宝贝", nick: "", musicName: "", musicData: "", photos: []
+  isExported: false, theme: "aurora", title: "Merry Christmas", recipient: "送给楚楚的圣诞小镇",
+  message: "楚楚\n这座小镇的每一盏灯\n都是想你的时候点亮的\n往后的每一个冬天\n我都牵着你的手走\n圣诞快乐\n——爱你的我",
+  firework: "楚楚，圣诞快乐", nick: "楚楚", musicName: "", musicData: "", photos: []
 };
 const config = Object.assign({}, DEFAULTS, window.__GIFT_CONFIG__ || {});
 config.photos = (config.photos || []).slice();
@@ -36,11 +36,14 @@ function showToast(msg, ms = 2600) {
 
 /* ============ 2. 文字与界面 ============ */
 let shownMessage = null;
+/* 她的名字：开场手写、城堡招牌、魔法阵、烟花都从这里取 */
+const HAND = '"MaShan","STKaiti","KaiTi","Songti SC","Noto Serif SC",serif', herName = () => (config.nick || "").trim();
+function writeHello() { const e = $("welcome-subtitle"), t = config.recipient || "", nm = herName(), at = nm ? t.indexOf(nm) : -1; if (e.dataset.t === t + nm) return; e.dataset.t = t + nm; e.textContent = ""; e.setAttribute("aria-label", t); [...t].forEach((c, i) => { const s = document.createElement("span"); s.textContent = c; s.style.animationDelay = .5 + i * .24 + "s"; if (at >= 0 && i >= at && i < at + nm.length) s.className = "nm"; e.appendChild(s); }); }
 function applyTextAndThemeUI() {
   const names = ["--p50", "--p100", "--p200", "--p300", "--p400", "--p500", "--glass"];
   theme().ui.forEach((v, i) => document.documentElement.style.setProperty(names[i], v));
   ["display-title", "mobile-title", "intro-title-main"].forEach(id => $(id).textContent = config.title);
-  ["display-recipient", "mobile-recipient", "welcome-subtitle", "intro-title-sub"].forEach(id => $(id).textContent = config.recipient);
+  ["display-recipient", "mobile-recipient", "intro-title-sub"].forEach(id => $(id).textContent = config.recipient); writeHello(); try { refreshName(); } catch (e) { }
   if (config.message !== shownMessage) { shownMessage = config.message; messageRun++; $("display-message").textContent = config.message; $("subtitle").classList.remove("show"); }
   const set = (id, v) => { if ($(id).value !== v) $(id).value = v; };
   set("input-title", config.title); set("input-recipient", config.recipient);
@@ -457,7 +460,8 @@ function buildCritters() {
     : [["bear", -7.3, 5.6, .45, 1.45], ["bunny", -5.4, 7.2, .3, 1.35], ["penguin", 5.6, 7, -.3, 1.4], ["fox", 7.6, 5.2, -.45, 1.45], ["snow", -9.8, .6, .8, 1.6], ["bunny", 9.4, 1.4, -.8, 1.25], ["penguin", 9.9, 3.6, -.7, 1.1], ["snow", 18.8, 6, -.9, 1.6]]).forEach(a => critter(...a));
 }
 const bubble = { o: null, until: 0 }, tmpV = V3();
-function say(o, text) { const nk = (config.nick || "").trim(); if (nk) text = nk + "，" + text; bubble.o = o; bubble.until = time + 2.8; $("bubble").textContent = text; }
+let sayN = 0; // 第一次见面一定喊她名字，之后隔几句喊一次
+function say(o, text) { const nk = herName(); if (nk && (!o.hi || ++sayN % 3 === 0)) text = nk + "，" + text; o.hi = 1; bubble.o = o; bubble.until = time + 2.8; $("bubble").textContent = text; }
 function updateBubble() {
   const el = $("bubble"), show = bubble.o && time < bubble.until && !document.body.classList.contains("casting"); el.style.opacity = show ? 1 : 0; if (!show) return;
   const g = bubble.o.g; tmpV.copy(g.position); tmpV.y += bubble.o.h * g.scale.x + .3; tmpV.project(camera); const w = el.offsetWidth, x = Math.min(innerWidth - w / 2 - 8, Math.max(w / 2 + 8, (tmpV.x + 1) / 2 * innerWidth)), y = Math.max(play.on ? 124 : 70, (1 - tmpV.y) / 2 * innerHeight); el.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
@@ -547,7 +551,7 @@ function firework(nx, ny, kind, D = 42) {
       const v = up.clone().multiplyScalar(y).addScaledVector(right, x).multiplyScalar(8 * q * q0); v.z += z * 8 * q0; emit(end.x, end.y, end.z, v.x, v.y, v.z, i % 5 ? (i % 2 ? c : c2) : 0xffffff, rnd(.32, .62) * q0, rnd(1.4, 2.3), kind === "heart" && i % 3 === 0 ? 3 : i % 6 === 0 ? 1 : 0, 1.2 * q0); } });
 }
 function textFirework(str, ny = .44, cols = [0xffe2a0, 0xffffff, 0xffb8d0], hold = 4.2) {
-  str = (str || "").trim() || "Merry Christmas"; const W0 = 1000, c = document.createElement("canvas"); c.width = W0; c.height = 240; const g = c.getContext("2d"), f = s => `${s}px "Great Vibes","Songti SC","STSong","Noto Serif SC","PingFang SC","Microsoft YaHei",serif`;
+  str = (str || "").trim() || "Merry Christmas"; const W0 = 1000, c = document.createElement("canvas"); c.width = W0; c.height = 240; const g = c.getContext("2d"), f = s => `${s}px ${/[\u4e00-\u9fa5]/.test(str) ? HAND : '"Great Vibes",serif'}`;
   let fs = 180; g.font = f(fs); const w = g.measureText(str).width; if (w > W0 - 50) { fs *= (W0 - 50) / w; g.font = f(fs); } g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; g.fillText(str, W0 / 2, 120); const d = g.getImageData(0, 0, W0, 240).data, P = []; for (let y = 0; y < 240; y += 3) for (let x = 0; x < W0; x += 3) if (d[(y * W0 + x) * 4 + 3] > 120) P.push([x - W0 / 2, 120 - y]); if (!P.length) return;
   const n = Math.min(isMobile ? 1900 : 3000, P.length), D = 16, hh = Math.tan(camera.fov * Math.PI / 360) * D, hw = hh * camera.aspect, tw = Math.min(g.measureText(str).width, W0), sc = Math.min(hw * (NARROW ? 1.45 : 1.7) / tw, hh * .42 / fs), step = P.length / n, o = camera.localToWorld(V3(0, hh * ny * .4, -D)); AudioEngine.sfx("gift");
   for (let i = 0; i < n; i++) { const q = P[Math.floor(i * step)], t = [q[0] * sc, hh * ny + q[1] * sc, -D, 1]; emit(o.x + rnd(-2, 2), o.y + rnd(-1, 1), o.z, rnd(-3, 3), rnd(-1, 3), rnd(-2, 2), pick(cols), Math.max(sc * 7.6, .075) * rnd(.8, 1.3), hold + rnd(0, .8), 0, 1.6, t); }
@@ -566,14 +570,14 @@ function stepRig(dt) {
   if (rig.t >= K[n - 1][0]) { const d = rig.done; rig = null; rollA = 0; controls.enabled = !play.on; if (play.on) { play.from = camera.position.clone(); play.fromT = controls.target.clone(); play.blend = 0; } if (d) d(); }
 }
 /* 法阵：四层画好的线稿，各转各的，从圆心向外“写”出来 */
-let circle, beam, rings = [], nodes; const RUNE = "超级喜欢你♥永远偏爱你♥每天都想你♥余生都是你♥";
+let circle, beam, rings = [], nodes; const RUNE = () => { const n = herName(), W = ["超级喜欢你", "永远偏爱你", "每天都想你", "余生都是你"]; return n ? W.map(w => n + "♥" + w + "♥").join("") : W.join("♥") + "♥" + W.join("♥") + "♥"; };
 function circleTex(k) {
   return canvasTex(1024, 1024, g => {
     g.translate(512, 512); g.strokeStyle = g.fillStyle = "#fff"; g.lineCap = "round"; const C = (r, w) => { g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); }, at = (a, r, fn) => { g.save(); g.rotate(a); g.translate(0, -r); fn(); g.restore(); };
-    if (k === 0) { C(500, 5); C(488, 2); C(408, 3); C(398, 1.5); g.font = '56px "STKaiti","KaiTi","Songti SC","Noto Serif SC",serif'; g.textAlign = "center"; g.textBaseline = "middle"; const T = RUNE + RUNE; for (let i = 0; i < T.length; i++) at(i / T.length * TAU, 448, () => g.fillText(T[i], 0, 0)); }
+    if (k === 0) { C(500, 5); C(488, 2); C(408, 3); C(398, 1.5); const T = RUNE(); g.font = Math.min(76, 2700 / T.length) + "px " + HAND; g.textAlign = "center"; g.textBaseline = "middle"; for (let i = 0; i < T.length; i++) at(i / T.length * TAU, 448, () => g.fillText(T[i], 0, 0)); }
     if (k === 1) { C(496, 3); C(470, 8); for (let i = 0; i < 72; i++) at(i / 72 * TAU, 470, () => { g.lineWidth = i % 6 ? 2 : 5; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, i % 6 ? 20 : 44); g.stroke(); }); C(420, 2); for (let i = 0; i < 12; i++) at((i + .5) / 12 * TAU, 372, () => { C(34, 3); g.save(); if (i % 3 === 0) { g.lineWidth = 3; flake(g, 24, 3); } else if (i % 3 === 1) { heartPath(g, 0, -1, 19); g.lineWidth = 3; g.stroke(); } else { g.beginPath(); for (let j = 0; j <= 10; j++) { const a = j * Math.PI / 5 - Math.PI / 2, r = j % 2 ? 10 : 23; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.lineWidth = 3; g.stroke(); } g.restore(); }); C(326, 2); }
     if (k === 2) { C(500, 3); [0, 1].forEach(j => { g.lineWidth = 5; g.beginPath(); for (let i = 0; i < 4; i++) { const a = i / 3 * TAU + j * Math.PI / 3; g.lineTo(Math.sin(a) * 498, -Math.cos(a) * 498); } g.stroke(); g.lineWidth = 2; g.beginPath(); for (let i = 0; i < 4; i++) { const a = i / 3 * TAU + j * Math.PI / 3; g.lineTo(Math.sin(a) * 462, -Math.cos(a) * 462); } g.stroke(); }); C(250, 6); C(236, 2); for (let i = 0; i < 6; i++) at(i / 6 * TAU, 498, () => { g.beginPath(); g.arc(0, 0, 14, 0, TAU); g.fill(); }); }
-    if (k === 3) { C(496, 4); C(478, 2); [[270, 13], [215, 5], [112, 8]].forEach(([s, w]) => { heartPath(g, 0, -10, s); g.lineWidth = w; g.stroke(); }); for (let i = 0; i < 16; i++) at(i / 16 * TAU, 425, () => { heartPath(g, 0, 0, i % 2 ? 11 : 20); g.fill(); }); }
+    if (k === 3) { C(496, 4); C(478, 2); const nm = herName(); if (nm) { let fs = 190; g.font = fs + "px " + HAND; const w = g.measureText(nm).width; if (w > 330) g.font = fs * 330 / w + "px " + HAND; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(nm, 0, -28); } [[270, 13], [240, 4], ...(nm ? [] : [[112, 8]])].forEach(([s, w]) => { heartPath(g, 0, -10, s); g.lineWidth = w; g.stroke(); }); for (let i = 0; i < 16; i++) at(i / 16 * TAU, 425, () => { heartPath(g, 0, 0, i % 2 ? 11 : 20); g.fill(); }); }
   });
 }
 function buildSpellKit() {
@@ -834,7 +838,7 @@ function revealMessage() {
   lines.forEach((s, i) => after(i * 2.3, () => {
     if (run !== messageRun) return;
     const d = document.createElement("div"); d.className = "msg-line"; d.textContent = s; box.appendChild(d);
-    sub.classList.remove("show"); after(.45, () => { if (run === messageRun) { sub.textContent = s; sub.classList.add("show"); } });
+    sub.classList.remove("show"); after(.45, () => { if (run === messageRun) { sub.textContent = s; sub.classList.remove("cap"); sub.classList.toggle("nm", s.trim() === herName()); sub.classList.add("show"); } });
   }));
   after(lines.length * 2.3 + 1.6, () => { if (run === messageRun) sub.classList.remove("show"); });
 }

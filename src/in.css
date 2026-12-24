@@ -110,14 +110,24 @@ nav,#side,aside,#mobile-title,#mobile-recipient{transition:opacity .6s}.casting 
 #welcome-overlay{transition:opacity .7s,visibility .7s}#welcome-overlay.gone{opacity:0;visibility:hidden;pointer-events:none}
 #btn-start-gift{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}#btn-start-gift:focus-visible{outline:2px solid rgb(var(--p300));outline-offset:-8px}
 .hello{position:absolute;left:24px;right:24px;bottom:max(9vh,56px);text-align:center;pointer-events:none;color:#fff;text-shadow:0 2px 18px rgb(4 6 26)}
-#welcome-subtitle{font-family:var(--serif);font-size:18px;color:#ffe6b8;margin-bottom:12px}
+#welcome-subtitle{position:fixed;left:0;right:0;top:max(8.5vh,34px);font-family:"MaShan","STKaiti","KaiTi",serif;font-size:clamp(33px,min(8.6vw,9.5vh),86px);line-height:1.3;color:#ffe9bd;text-shadow:0 0 22px rgb(255 170 80/.75),0 0 60px rgb(255 130 90/.45),0 3px 14px rgb(4 6 26)}
+#welcome-subtitle span{display:inline-block;padding:.75em .7em;margin:-.75em -.67em;opacity:0;-webkit-mask:linear-gradient(105deg,#000 42%,transparent 58%) 100% 0/250% 100% no-repeat;mask:linear-gradient(105deg,#000 42%,transparent 58%) 100% 0/250% 100% no-repeat;animation:write .5s ease-out forwards,penin .12s linear forwards}#welcome-subtitle .nm{color:#ffd0df;font-size:1.28em;text-shadow:0 0 22px rgb(255 90 150/.9),0 0 64px rgb(255 90 150/.5),0 3px 14px rgb(4 6 26)}
+@keyframes penin{to{opacity:1}}
 .hello-main{font-family:var(--serif);font-size:clamp(24px,3.4vw,34px);animation:breathe 2.8s ease-in-out infinite}.hello-sub{font-size:13px;opacity:.65;margin-top:12px}
 @keyframes breathe{50%{opacity:.55}}
 #intro-title{position:fixed;z-index:22;left:7vw;top:30%;max-width:36vw;pointer-events:none;opacity:0;transition:opacity .9s;color:#ffe3a6;text-shadow:0 0 26px rgb(255 180 90/.55),0 3px 16px rgb(20 8 50/.9)}
 #intro-title b{display:block;font-family:"Great Vibes","STKaiti","KaiTi",cursive;font-weight:400;font-size:clamp(64px,7.4vw,118px);line-height:1.12;padding:.1em .16em;margin:-.1em -.16em;-webkit-mask:linear-gradient(100deg,#000 45%,transparent 55%) 100% 0/230% 100% no-repeat;mask:linear-gradient(100deg,#000 45%,transparent 55%) 100% 0/230% 100% no-repeat}
-#intro-title span{display:block;font-family:var(--serif);font-size:20px;color:#fff;margin-top:14px;opacity:0;transition:opacity 1s 1.3s}
+#display-recipient,#mobile-recipient{font-family:"MaShan","STKaiti","KaiTi",serif;font-size:23px!important}#mobile-recipient{font-size:18px!important}
+#intro-title span{display:block;font-family:"MaShan","STKaiti","KaiTi",serif;font-size:36px;color:#fff;margin-top:14px;opacity:0;transition:opacity 1s 1.3s}
 #intro-title.go{opacity:1}#intro-title.go b{animation:write 2s .1s cubic-bezier(.4,.1,.5,1) forwards}#intro-title.go span{opacity:1}
 @keyframes write{to{-webkit-mask-position:0 0;mask-position:0 0}}
 #btn-skip{position:fixed;z-index:23;right:18px;bottom:max(18px,env(safe-area-inset-bottom));min-height:44px;padding:0 16px;border-radius:22px;font-size:14px;color:#fff;background:rgb(10 12 40/.45);opacity:0;visibility:hidden;transition:opacity .5s}.intro #btn-skip{opacity:.8;visibility:visible;transition-delay:1.2s}
-@media(max-width:640px){#intro-title{left:20px;right:20px;top:auto;bottom:max(5%,30px);max-width:none;text-align:center}#intro-title b{font-size:clamp(44px,13.4vw,62px)}#intro-title span{font-size:17px;margin-top:4px}}
+@media(max-width:640px){#intro-title{left:20px;right:20px;top:auto;bottom:max(5%,30px);max-width:none;text-align:center}#intro-title b{font-size:clamp(44px,13.4vw,62px)}#intro-title span{font-size:27px;margin-top:4px}}
 @media(prefers-reduced-motion:reduce){.hello-main{animation:none}}
+
+/* 信：一行一行手写 */
+#subtitle{font-family:"MaShan","STKaiti","KaiTi",serif!important;font-size:clamp(28px,3.4vw,46px)!important;line-height:1.35;color:#ffeec8;text-shadow:0 0 18px rgb(255 160 70/.8),0 0 46px rgb(255 120 90/.4),0 2px 10px rgb(4 6 26/.9),0 0 3px rgb(4 6 26/.8)!important}
+#subtitle.nm{font-size:clamp(46px,5.4vw,74px)!important;color:#ffd5e2;text-shadow:0 0 20px rgb(255 90 150/.9),0 0 54px rgb(255 90 150/.5),0 2px 10px rgb(4 6 26/.9)!important}
+.playing #subtitle{bottom:74px}
+@media(max-width:767px){.playing #subtitle{bottom:186px}#subtitle{max-width:calc(100vw - 32px)}}
+.casting #subtitle.cap.show{opacity:1!important}.casting #subtitle.cap{bottom:auto;top:max(12vh,60px)}

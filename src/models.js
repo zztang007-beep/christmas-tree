@@ -32,6 +32,12 @@ function house(K, x, z, ry, w, d, h) {
 }
 
 /* ---------- 水晶城堡 ---------- */
+let signTex = null; // 招牌上的字单独一张贴图，改名字时重画
+function drawSign() { const c = signTex.image, g = c.getContext("2d"), W = c.width, H = 180, n = herName(), t = (n ? n + "的" : "") + "圣诞小镇"; g.setTransform(1, 0, 0, c.height / H, 0, 0); g.clearRect(0, 0, W, H); let fs = 158; g.font = fs + "px " + HAND; const w = g.measureText(t).width; if (w > W - 70) { fs *= (W - 70) / w; g.font = fs + "px " + HAND; } g.textBaseline = "middle"; g.lineJoin = "round"; const put = (s, x, col, gl) => { g.fillStyle = col; g.shadowColor = gl; g.shadowBlur = 26; g.fillText(s, x, H / 2 + 2); g.shadowBlur = 8; g.fillText(s, x, H / 2 + 2); g.shadowBlur = 0; }; let x = (W - g.measureText(t).width) / 2; if (n) { put(n, x, "#ffd0e0", "#ff5a94"); x += g.measureText(n).width; } put(t.slice(n.length), x, "#fff0c0", "#ffa030"); signTex.needsUpdate = true; }
+function nameSign(x, y, z) { nameWas = herName(); const c = document.createElement("canvas"); c.width = 1024; c.height = 256; signTex = new THREE.CanvasTexture(c); signTex.anisotropy = 4; drawSign(); const m = new THREE.Mesh(new THREE.PlaneGeometry(8.7, 1.53), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, uniforms: Object.assign({}, S, { uF: u(signTex) }), vertexShader: "uniform float uTime;" + PULL + "varying vec2 v;varying vec3 vW;void main(){v=uv;vec4 w=modelMatrix*vec4(position,1.);w.xyz=pull(w.xyz);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}", fragmentShader: LIGHT + "varying vec2 v;varying vec3 vW;uniform sampler2D uF;void main(){vec4 t=texture2D(uF,v);if(t.a<.01)discard;float on=smoothstep(0.,5.,uWave-length(vW.xz));gl_FragColor=vec4(fog(t.rgb*t.rgb*(.12+on*(1.35+.08*sin(uTime*2.3))*(1.-uCast*.5)),vW),t.a);}" })); m.position.set(x, y, z); m.renderOrder = 3; scene.add(m); }
+let nameWas = null;
+function refreshName(force) { const n = herName(); if (!signTex || (!force && n === nameWas)) return; nameWas = n; if (signTex) drawSign(); if (circle) circle.ls.forEach((l, k) => { if (k !== 0 && k !== 3) return; const t = l.m.material.uniforms.t, o = t.value; t.value = circleTex(k); o.dispose(); }); }
+if (document.fonts && document.fonts.load) document.fonts.load("40px MaShan", "楚").then(() => { try { refreshName(1); } catch (e) { } }, () => { });
 function castle() {
   const K = new Kit(), [cx, cz] = CASTLE, WL = 0xf2e4f0, WL2 = 0xd8c8ea, y0 = 2.7, L = lampList, R1 = [0x4a62f0, 0xa078ff], R2 = [0xf0588e, 0xffa0b4];
   const tower = (x, z, r, h, rh, o = {}) => {
@@ -54,9 +60,12 @@ function castle() {
     rb(K, CREAM, 0, 6.85, 3.5, 5.4, .3, 1.6, .12); for (let i = 0; i < 9; i++) K.at((i - 4) * .6, 7, 4.15, 0, 1, 0, 0, () => lathe(K, CREAM, [[.06, .7], [.05, .5], [.12, .25], [.07, 0]], { seg: 8, sub: 2 })); rb(K, GOLD, 0, 7.75, 4.15, 5.4, .13, .2, .06, GD); rb(K, SNOW, 0, 7.84, 4.15, 5.2, .1, .22, .05);
     [-5.1, 5.1].forEach(x => archWin(K, x, 4.6, 3.06, 1, 1.6)); [-3.5, 3.5].forEach(x => archWin(K, x, 10.2, 1.8, .7, 1));
     K.at(0, 9.8, 1.86, 0, 1, 0, 0, () => { K.add(ext(heartPts(1.5), .06, .02), 0xff6a9a, 0, 0, 0, 1, 1, 1, { e: 1 }); K.add(ext(heartPts(1.02), .06, .01), 0xffb0c8, 0, .02, .06, 1, 1, 1, { e: 1.3 }); K.add(ext(heartPts(.52), .06, .01), 0xfff0c0, 0, .03, .11, 1, 1, 1, { e: 1.6 }); K.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(heartPts(1.62).map(p => V3(p[0], p[1], 0)), true), 52, .13, 7), GOLD, 0, 0, .08, 1, 1, 1, GD); });
+    // 门头招牌：楚楚的圣诞小镇
+    rb(K, 0x4a1c3e, 0, 7.55, 4.52, 9, 1.62, .22, .3, { g: .3 }); [[0, 8.4, 9.1, .13], [0, 6.7, 9.1, .13], [-4.52, 7.55, .13, 1.72], [4.52, 7.55, .13, 1.72]].forEach(([x, y, w, h]) => rb(K, GOLD, x, y, 4.6, w, h, .2, .06, GD)); [-3.7, 3.7].forEach(x => rb(K, GOLD, x, 7.5, 4.2, .16, .16, .8, .05, GD)); rb(K, SNOW, 0, 8.53, 4.56, 8.9, .17, .36, .08); [-1, 1].forEach(s => K.add(ext(heartPts(.36), .12, .05), 0xff7aa4, s * 4.52, 8.42, 4.74, 1, 1, 1, { e: 1.2 }));
     for (let i = 0; i < 5; i++) rb(K, i % 2 ? 0xe8dcf4 : 0xd0c0e8, 0, -.1 - i * .28, 4.4 + i * .55, 4.2 + i * .8, .34, 1.1, .1); 
     [-5.1, 5.1].forEach(x => { const f = o => (a, v) => [x + (a - .5) * 1.1, 7.6 - v * 1.6 - (1 - Math.abs(a * 2 - 1)) * .5 * v, 3.14 + Math.sin(a * 9) * .04 + o]; sheet(K, 0xe8486a, f(.03), f(-.01), 8, 3); K.add(ext(starPts(.26, .52), .02, .02), 0xffdc7a, x, 6.75, 3.22, 1, 1, 1, { e: .5 }); }); pen(.0, 27.3, -1.4, 0xff6a8a, 1.3); pen(-4.4, 20.7, 0, 0xffc850); pen(4.4, 20.7, 0, 0xffc850);
   });
+  [6.7, 8.4].forEach(y => L.line([cx - 4.4, y0 + y, cz + 4.76], [cx + 4.4, y0 + y, cz + 4.76], 22, 0xffdf9a, .2)); nameSign(cx, y0 + 7.55, cz + 4.65);
   K.mesh(); pool(cx, cz + 9, 15, 0xffa650, 1); pool(cx - 7, cz + 7, 9, 0xffa650, .8); pool(cx + 7, cz + 7, 9, 0xffa650, .8); L.ring(cx, y0 + 9.8, cz + 2.2, 0, 1, 0xff9ac8, 4); [-1.62, 1.62].forEach(s => L.line([cx + s, y0 + .5, cz + 4.15], [cx + s, y0 + 3.7, cz + 4.15], 9, 0xffe0a0, .26));
 }
 
