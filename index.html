@@ -2577,7 +2577,7 @@ function buildTown() {
 /* ---------- 小火车：绕着冰湖一圈圈开 ---------- */
 /* ---------- 天上：热气球和驯鹿雪橇 ---------- */
 /* ---------- 小动物：点一下会跳起来说话 ---------- */
-const SAY = { bunny: ["雪地里有星星掉下来", "跳三下，愿望就升空啦", "抱抱你，冬天不冷"], bear: ["热可可给你留了一杯", "今天也要被好好爱着", "圣诞快乐，抱一个！"], penguin: ["滑冰吗？我教你", "我排练了一整年的舞步", "帽子是新买的，好看吧"], snow: ["我只融化给你看", "鼻子可以借你啃一口", "一起等第一颗流星"], fox: ["许个愿，我帮你叼上天", "跟着星光走就到家了", "嘘，礼物在树后面"] };
+const SAY = { bunny: ["雪地里有星星掉下来", "跳三下，愿望就升空啦", "抱抱你，冬天不冷"], bear: ["热可可给你留了一杯", "今天也要被好好爱着", "圣诞快乐，抱一个！"], penguin: ["滑冰吗？我教你", "我排练了一整年的舞步", "帽子是新买的，好看吧"], snow: ["看到你，我都快融化啦", "围巾借你戴，别着凉", "一起等第一颗流星"], fox: ["许个愿吧，我帮你告诉星星", "跟着星光走就到家了", "偷偷告诉你，礼物在树下"] };
 function buildCritters() {
   (NARROW ? [["bear", -4.7, 6.6, .25, 1.3], ["bunny", -2.7, 7.7, .1, 1.25], ["penguin", 2.7, 7.6, -.15, 1.3], ["fox", 4.6, 6.4, -.3, 1.3], ["snow", -8.2, 3.6, .6, 1.5], ["bunny", 7.8, 4.4, -.6, 1.15]]
     : [["bear", -7.3, 5.6, .45, 1.45], ["bunny", -5.4, 7.2, .3, 1.35], ["penguin", 5.6, 7, -.3, 1.4], ["fox", 7.6, 5.2, -.45, 1.45], ["snow", -9.8, .6, .8, 1.6], ["bunny", 9.4, 1.4, -.8, 1.25], ["penguin", 9.9, 3.6, -.7, 1.1], ["snow", 18.8, 6, -.9, 1.6]]).forEach(a => critter(...a));
@@ -3669,7 +3669,7 @@ function tapThrow(e) { hitAt(e); const r = ray.ray; let P = null, tg = null, bd 
 function stepBalls(dt) {
   const M = new THREE.Matrix4(); balls3.forEach((b, i) => { if (b.on) { b.v.y -= 13 * dt; b.p.addScaledVector(b.v, dt); if (b.tg) { b.p.add(b.tg.g.position).sub(b.tl); b.tl.copy(b.tg.g.position); } emit(b.p.x, b.p.y, b.p.z, rnd(-.3, .3), 0, rnd(-.3, .3), 0xdfeaff, .2, .4, 0, 1); let hit = b.p.y < floorY(b.p.x, b.p.z);
       targets.forEach(t => { if (t.alive && b.p.distanceTo(tmpV.copy(t.g.position).setY(t.g.position.y + .3)) < 1.35) { hit = true; t.alive = false; t.back = time + 14; play.hits++; burst(t.g.position, 90, 8, 3, [t.c, 0xffffff, 0xffd27a], .5); for (let k = 0; k < 40; k++) emit(t.g.position.x, t.g.position.y, t.g.position.z, rnd(-3, 3), rnd(2, 6), rnd(-3, 3), pick([0xffd870, t.c]), .4, 1.8, 1, 5); AudioEngine.sfx("boom"); updateQuest(); if (play.hits >= 3) gain("snow"); else tip(`打中了！还差 ${3 - play.hits} 个`, 2.5); } });
-      if (!hit) critters.forEach(o => { if (!hit && b.p.distanceTo(tmpV.copy(o.g.position).setY(o.y + .9)) < 1.15) { hit = true; o.jump = 1; say(o, pick(["哎呀，看我的！", "打雪仗吗？我可不会输", "凉凉的，再来一个！"])); AudioEngine.sfx("pop"); } });
+      if (!hit) critters.forEach(o => { if (!hit && b.p.distanceTo(tmpV.copy(o.g.position).setY(o.y + .9)) < 1.15) { hit = true; o.jump = 1; say(o, pick(["哎呀，看我的！", "打雪仗吗？我可不会输", "雪球好凉呀，再来一个！"])); AudioEngine.sfx("pop"); } });
       if (!hit) hit = solids.some(s => b.p.y < s[3] && Math.hypot(b.p.x - s[0], b.p.z - s[1]) < s[2]); if (hit) { b.on = false; burst(b.p, 26, 3.4, 0, [0xffffff, 0xcfe0ff], .26, 5); } }
     M.makeScale(+b.on, +b.on, +b.on).setPosition(b.p); snowIM.setMatrixAt(i, M); }); snowIM.instanceMatrix.needsUpdate = true;
   targets.forEach(t => { if (!t.alive && time > t.back && !play.stars.snow) t.alive = true; t.g.visible = t.alive; t.g.position.set(t.x + Math.sin(time * .6 + t.i * 2) * 1.3, t.h + Math.sin(time * 1.1 + t.i) * .5, t.z + Math.cos(time * .5 + t.i) * .7); t.g.rotation.y = time * .4; });
