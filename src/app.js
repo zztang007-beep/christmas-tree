@@ -882,6 +882,8 @@ function bindEvents() {
     for (const f of files) try { config.photos.push({ data: await compressImage(f), name: /^(img|dsc|mmexport|微信图片|wx_|screenshot|截图|pxl|\d)/i.test(f.name) ? "" : f.name.replace(/\.[^.]+$/, "") }); } catch (err) { bad++; }
     renderPhotoPreviews(); buildPolaroids(); showToast(bad ? `有 ${bad} 张打不开（可能是 HEIC 格式），请转成 JPG 再试` : "照片已经挂到树上啦", 3200);
   });
+  on("input-heart", "change", async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; try { config.heartPhoto = await compressImage(f); config.heartX = .5; config.heartY = .35; config.heartZoom = 1.1; syncHeart(); hallHeart(); showToast("相片已挂进城堡的爱心里"); } catch (err) { showToast("这张打不开（可能是 HEIC 格式），请转成 JPG 再试", 3200); } });
+  const syncHeart = () => [["heart-x", "heartX", .5], ["heart-y", "heartY", .35], ["heart-z", "heartZoom", 1]].forEach(([id, k, d]) => $(id).value = config[k] === undefined ? d : config[k]); syncHeart(); [["heart-x", "heartX"], ["heart-y", "heartY"], ["heart-z", "heartZoom"]].forEach(([id, k]) => on(id, "input", e => { config[k] = +e.target.value; hallHeart(); })); on("btn-heart-clear", "click", () => { config.heartPhoto = ""; hallHeart(); });
   on("input-music", "change", e => {
     const f = e.target.files[0]; e.target.value = ""; if (!f) return; const r = new FileReader();
     r.onload = () => { config.musicData = r.result; config.musicName = f.name; applyTextAndThemeUI(); if (AudioEngine.isPlaying) AudioEngine.start(); showToast("音乐已换好"); }; r.readAsDataURL(f);
@@ -894,6 +896,6 @@ function bindEvents() {
   [["input-title", "title"], ["input-recipient", "recipient"], ["input-message", "message"], ["input-firework", "firework"], ["input-nick", "nick"]].forEach(([id, k]) => on(id, "input", e => { config[k] = e.target.value; applyTextAndThemeUI(); }));
   on("btn-export-html", "click", exportSingleFileHTML);
 }
-bindEvents(); applyTextAndThemeUI(); renderPhotoPreviews();
+bindEvents(); applyTextAndThemeUI(); renderPhotoPreviews(); hallHeart();
 try { initScene(); bindPlay(); requestAnimationFrame(animate); setTimeout(() => { buildArcana(); buildFinale(); setTimeout(() => renderer.compile(scene, camera), 250); }, 900); /* 趁欢迎页把魔法备好 */ }
 catch (e) { console.error(e); showToast("这个浏览器打不开 3D 画面，请换用新版 Chrome、Edge 或 Safari", 60000); }

@@ -53,7 +53,7 @@ function rb(K, hex, x, y, z, w, h, d, r = .08, o = {}) {
 const S5 = (o = {}) => Object.assign({ t: 5 }, o);
 const ext = (pts, depth, bev = .04) => { const s = new THREE.Shape(); pts.forEach((p, i) => s[i ? "lineTo" : "moveTo"](p[0], p[1])); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: bev > 0, bevelThickness: bev, bevelSize: bev, bevelSegments: 3, curveSegments: 8 }); g.translate(0, 0, -depth / 2); return g; };
 const starPts = (r, k = .5) => Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU, q = i % 2 ? r * k : r; return [Math.sin(a) * q, Math.cos(a) * q]; });
-const heartPts = r => Array.from({ length: 26 }, (_, i) => { const a = i / 26 * TAU; return [r * Math.pow(Math.sin(a), 3), r * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16]; });
+const heartPts = (r, n = 26) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU; return [r * Math.pow(Math.sin(a), 3), r * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16]; });
 const tube = (pts, r, seg = 20, rs = 7) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V3(...p))), seg, r, rs);
 const bow = (x, y, z, s, o = {}) => [...mir(k => [el(x + k * .17 * s, y + .03 * s, z, .17 * s, .115 * s, .07 * s, { rz: k * .35 }), cp([x, y, z], [x + k * .15 * s, y - .32 * s, z + .02], .035 * s, .065 * s)]), el(x, y, z + .02 * s, .075 * s)];
 
